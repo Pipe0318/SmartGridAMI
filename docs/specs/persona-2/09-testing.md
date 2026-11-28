@@ -1,0 +1,82 @@
+# Pruebas, oráculos y validación experimental
+
+## Estrategia
+Unitarias para dominio/generador; contratos para serialización y adaptadores; integración para carga y consumidores; pruebas de carga y comparación anual en ambiente real. Casos sintéticos no sustituyen el dataset docente. No hay pruebas ejecutadas en este paquete.
+
+## Matriz de aceptación
+| ID | Caso | Resultado verificable |
+|---|---|---|
+| AT-01 | SM, macro y terminal con al menos dos envíos en vuelo contra stub retardado | Los tres tipos emiten; concurrencia >1 y <= límite; estados independientes |
+| AT-02 | Payload válido, campo faltante, fecha inválida, ID huérfano, NaN | Siete campos R12 presentes conforme contrato aprobado; inválidos rechazados explícitamente |
+| AT-03 | Inyectar cada uno de los cuatro eventos | Códigos acordados, evento en agenda y registro, coherencia de estado/lectura según política |
+| AT-04 | Repetir agenda con cada destino | Cada receptor recibe y procesa conforme su contrato; sin envíos cruzados; correlación por ID |
+| AT-05 | Dos runs misma semilla/configuración y uno con otra | Misma agenda lógica y payloads en los primeros (sin orden de llegada/tiempos de pared); cambios esperados en el tercero |
+| AT-06 | Picos superiores a capacidad y cancelación | Límite de concurrencia y pendientes respetado, contabilización de no ofrecidos y cierre sin fugas |
+| AT-07 | Timeout, conexión fallida, rechazo y retry configurado | Identidad estable, intentos acotados, sin falsas confirmaciones |
+| AT-08 | Perfilado de fuente docente | Inventario, esquema, cadencia/unidades y cobertura de 12 meses; faltantes visibles |
+| AT-09 | Topología inválida, duplicada o huérfana | Rechazo/advertencia según política, no crear asociaciones falsas |
+| AT-10 | Carga repetida e interrupción/reanudación | No duplica, manifiesto conciliado, publicación únicamente al completar; ambas arquitecturas misma versión lógica |
+| AT-11 | Registros corruptos/conflictivos y lectura por lotes | Rechazos con motivo, conteos reconciliados, memoria acotada y dry-run no escribe |
+| AT-12 | Contador en límites: 1000 al inicio y 1120 al siguiente inicio | 120 kWh del mes, sin sumar contadores ni doble conteo |
+| AT-13 | Reset no explicado, hueco, frontera sin cobertura, intervalo duplicado | Calidad no evaluable cuando no se puede resolver; duplicado exacto no duplica energía; sin imputación silenciosa |
+| AT-14 | Macro 1000, SM 450+350 | 200 kWh; 20% |
+| AT-15 | Macro cero, faltante y pérdida negativa | Cero: porcentaje nulo; faltante: incompleto; 100/120: -20 kWh y -20%, flag de revisión |
+| AT-16 | T1 1000/800, T2 3000/2850; variante incompleta | Circuito 4000/3650, 350 kWh, 8.75%; variante incompleta no reporta balance completo |
+| AT-17 | Umbral de prueba 15%, 3 meses seguidos: 20, 15, 16; luego hueco | WATCH, WATCH, CRITICAL, NOT_EVALUABLE; racha se reinicia; no se redondea antes de comparar |
+| AT-18 | Invocar núcleo desde proceso base y worker; inspección de dependencias | Misma versión de cálculo, sin red/BD/orquestador en núcleo; baseline secuencial real |
+| AT-19 | Fixture conocido y pruebas de propiedades | Resultados iguales al oráculo; L = macro − consumo; agregación asociativa en valores válidos; orden de entrada no cambia resultado |
+| AT-20 | Comparar resultados completos ordenados de ambas arquitecturas; omitir/duplicar una partición en prueba | Mismas llaves, valores/tolerancia, flags, clasificación y versión; falta no se declara completa, duplicado no altera total |
+| AT-21 | Runs de carga y fallos iguales bajo condiciones documentadas | Se registran latencia, throughput, éxito, pérdidas y rechazos por IDs; carga ofrecida comparable |
+| AT-22 | Ejecutar cálculo anual en ambas arquitecturas | Tiempo, recursos, resultados mensuales y críticos verificados; mismos límites de medición |
+
+## Oráculos adicionales
+- Para acumulados en meses consecutivos: contador en inicio enero=100, inicio febrero=220, inicio marzo=290; enero=120 kWh, febrero=70 kWh, total=190 kWh. El valor del límite se usa como ancla de ambas ventanas sin duplicar energía.
+- Potencia de 2 kW constante durante 30 minutos equivale a 1 kWh si esa semántica está aprobada.
+- Un medidor esperado ausente es distinto de uno presente con energía 0.
+- Criticidad: con meses enero, febrero y abril sobre umbral, abril no puede completar tres meses consecutivos. Probar cambio de año y mes bisiesto.
+- Reproducir `examples/r7-fixture.json` como prueba independiente; expectativas calculadas a mano, no generadas por el código bajo prueba.
+
+## Referencia para colaborar con el protocolo experimental de P4 (F1 §2.4.6)
+**Propietario:** Persona 4 diseña, implementa y dirige las pruebas comparativas en `tests/performance/` y su infraestructura. Los cuatro colaboran en ejecución y análisis. Lo siguiente es una referencia de coordinación, no un backlog de implementación para P2. P2 aporta agenda, logs, oráculos y validación; mide localmente su generador. P1 proporciona QAW; P3/P4 instrumentan sus servicios.
+
+1. Acordar QAW y límites, recursos hardware/red, destinos y datasets; registrar CPU/RAM, nodos, versiones, almacenamiento y topología. Medir capacidad del generador contra stub; evitar que sea cuello de botella.
+2. Preparar escenarios smoke (no benchmark), carga sostenida, ráfaga a distintos niveles y fallos inducidos autorizados. Elegir niveles numéricos con equipo después del piloto; usar mismos niveles, agenda/semilla y duración por arquitectura. No mezclar tráfico de ambos destinos.
+3. Reiniciar/aislar estado de manera equivalente, registrar warm-up y política de cache; proponer al menos 3 repeticiones por nivel y alternar orden A/B para reducir sesgo. No incluir warm-up en métricas si no se incluye en ambos. Registrar si hay diferencias inevitables de recursos; no afirmar igualdad si no existe.
+4. Instrumentar ofrecidos lógicos, intentos, confirmación de transporte, ingreso y procesamiento definitivo. Medir ventana de oferta y ventana de drenaje/timeout separadamente; esperar un corte predefinido para clasificar pendientes. Sincronizar relojes para latencia entre hosts y reportar incertidumbre; si no hay sincronía, usar mediciones locales y reconocer que no equivalen a end-to-end.
+5. Exportar resultados crudos por run y resumen de latencia, throughput, tasas y recursos. Conservar datos de cada repetición, no solo promedios.
+
+### Métricas de ingesta
+Sea N = IDs lógicos ofrecidos (primer intento efectivo al transporte); P = IDs procesados correctamente al corte; R = IDs definitivamente rechazados sin éxito posterior; M = IDs sin resultado final conocido. Clasificar categorías disjuntas, N=P+R+M. `Success Rate = P/N × 100`; `Missing Rate = M/N × 100` (sin resultado observado al corte, no prueba de pérdida física); `Rejected Rate = R/N × 100`. Si N=0, tasas no evaluables. Reportar además planificados/no ofrecidos, duplicados, intentos y razones. Throughput = procesados únicos en ventana medida / segundos de dicha ventana. Para ventana de oferta, distinguir del throughput incluyendo drenaje. Latencia desde primer intento al procesamiento final si observable; reportar p50/p95/p99 y tamaño de muestra; timeouts y faltantes por separado. Nunca equiparar ACK de broker a procesamiento.
+
+### Métricas de analítica anual
+Mismo dataset, alcance, versión del núcleo y salida. Medir desde inicio de consulta/ejecución hasta resultados consolidados y disponibles, incluyendo I/O, partición y coordinación si aplican; excluir carga previa de ambos o medirla aparte. Reportar tiempo total por repetición, CPU (tiempo/uso), RAM pico, recursos de workers y coordinador, y opcionalmente I/O/red. Distinguir pico simultáneo agregado y picos individuales; no sumar picos de tiempos diferentes como si fueran simultáneos. Comparar `speedup = tiempo_monolito / tiempo_distribuido` para condiciones equivalentes y tiempos positivos; informar dispersión y limitaciones. Verificar primero exactitud por entidad/mes y clasificaciones; una ejecución incorrecta no acredita rendimiento válido.
+
+## Evidencias para entregar al equipo (sin editar el informe global)
+`run_id`, fecha, commit, versión dataset/política, configuración, hardware/red, destino, log/salida, resumen métricas y resultado de validación. Capturas reales de emisión de eventos y recepción; salida de carga y conciliación; tabla/archivo de balances comparados; aportes de exactitud y explicación de fallos propios. P4 consolida las mediciones comparativas con el equipo; P2 no implementa el harness ni asume la elaboración de gráficos globales. Conservar artefactos de pruebas sin datos sensibles ni secretos.
+
+## Pruebas Java/Ice adicionales
+Preferir JUnit en la versión del repo; no agregar otro framework sin coordinación.
+
+| ID | Preparación y acción | Aceptación |
+|---|---|---|
+| AT-23 | Compilar bindings del Slice acordado y enviar R12 a servidor Ice de prueba en proceso separado; repetir con cada receptor | Los siete campos, eventos, IDs y unidades llegan sin alteración; se verifica endpoint/proxy y compatibilidad de versiones |
+| AT-24 | Simular timeout, desconexión y respuesta perdida con los modos acordados; repetir evento con identidad estable cuando la política lo permita | Recursos acotados, resultado ambiguo registrado, no se marca procesado sin evidencia; deduplicación y retry verificados según contrato receptor |
+| AT-25 | Solicitar a responsables externos construir sus arquitecturas usando mismo artefacto Java R7; ejecutar fixture y revisar grafo de dependencias y ejecución | Mismo resultado y versión, núcleo sin Ice/IO/concurrencia; baseline secuencial y distribuido conforme al deployment |
+
+Estas pruebas son nuevas y no han sido ejecutadas. El stub no sustituye la validación de receptores reales.
+
+## Pruebas de inicialización — gate T00 (sin ejecutar)
+| ID | Preparación y acción | Aceptación |
+|---|---|---|
+| AT-26 | Revisar el árbol y `git status` | Solo rutas propias creadas; directorios vacíos versionables mediante README o marcador; diff e inventario sin cambios ajenos, incluidos archivos nuevos; no se versionan secretos/datos masivos |
+| AT-27 | Ejecutar builds locales independientes y smoke tests Java del simulador y R7; verificar dependencias y herramienta Slice | Ambos módulos compilan y ejecutan sus pruebas mínimas; versión JDK, Ice y compilador registrada, prueba de generación Slice aislada si es necesaria; R7 sin dependencia Ice; comandos y salida reales conservados |
+| AT-28 | Repetir preparación sobre el árbol inicial, probar instrucciones desde checkout limpio cuando sea posible | Sin duplicados ni cambios destructivos; build reproducible con toolchain fijada; README propios identifican responsabilidades y comandos; no se crean ni editan archivos ajenos, incluidos placeholders |
+Si no se dispone de toolchain compatible, registrar T00 como parcial y no avanzar a implementación funcional hasta completar el gate. No simular resultados de pruebas.
+
+Las pruebas con receptores reales o ejecución anual dual son gates de integración coordinados: Persona 2 aporta datos, adaptadores, oráculos y verifica salidas, pero no crea ni modifica los consumidores. Si faltan, registrar dependencia externa; los stubs propios solo acreditan pruebas locales.
+
+## Clasificación de aceptación y dueño F6
+- Local P2: AT-01–03,05–07,09,11–17,19,26–28; AT-08,10 con fuente/destino autorizados; AT-23–24 en stub propio.
+- Coordinada: AT-04,18,20,25 y parte real de AT-23–24 (receptores, integración R7 y deduplicación son P3/P4). AT-10 incluye verificación externa de versión por P3/P4. No implementar pruebas de particiones en código ajeno; verificar resultados exportados o solicitar a P4 su evidencia.
+- Comparativa dirigida por P4: AT-21–22. P2 contribuye con capacidad local del generador, perfiles, oráculos, ejecución coordinada y análisis de exactitud. No es propietario de `tests/performance/`.
+Todos los casos permanecen sin ejecutar. Si no existen consumidores, marcar el tramo externo pendiente y conservar el estado de pruebas locales.

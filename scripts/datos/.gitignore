@@ -1,0 +1,12 @@
+/data-real/
+/staging/
+/output/
+/runs/
+/*.csv
+/*.parquet
+/*.xlsx
+/*.zip
+/*.gz
+.env
+.env.*
+*.local
