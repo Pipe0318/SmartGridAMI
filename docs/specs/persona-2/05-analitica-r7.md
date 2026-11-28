@@ -1,6 +1,8 @@
 # Especificación analítica común R7
 
-**Fuente oficial:** F1 p. 2 §2.4.4. Las fórmulas de transformador son oficiales. La interpretación del formato histórico, las políticas de calidad, la agregación de circuitos y los criterios cuantitativos de criticidad se deben validar con R7 completo y docentes/equipo.
+**Fuente oficial:** F1 §2.4.4 y enunciado original F9 p. 3 (R7). La fórmula de transformador está respaldada literalmente. La semántica del CSV histórico, las políticas de calidad, la agregación explícita de circuitos y los criterios cuantitativos de criticidad se deben validar con responsables/docentes.
+
+La propuesta de política para T03 está versionada en [`17-politica-analitica-r7.md`](17-politica-analitica-r7.md) como **P2-R7-POLICY-01 v0.1**. Este documento conserva la especificación funcional de R7; la política 17 detalla reglas provisionales, API Java propuesta y oráculos. Ninguna decisión pendiente allí se convierte en requisito docente ni en default productivo.
 
 ## 1. Contrato de cálculo
 Entradas lógicas: topología efectiva; energías mensuales en kWh por medidor y macromedidor, con estado de calidad; mes calendario en zona acordada; versión de datos; política de cobertura y clasificación. Separar la extracción y normalización del cálculo aritmético. El núcleo no consulta bases ni decide qué proceso lo llama.
@@ -68,4 +70,4 @@ P2 entrega el JAR, contrato Java, pruebas de exactitud y comparador de resultado
 
 
 ## Trazabilidad F7 y frontera C8
-CRC-08 (p. 11) confirma el cálculo de todos los circuitos y transformadores por mes del año piloto, comparando inyección del macromedidor contra consumo de medidores asociados. `ICalculoBalanceEnergetico` es la interfaz funcional provista por C8; `IConsultaHistorica` (C4) e `IConsultaTopologia` (C6) son requeridas. La biblioteca Java recibe datos normalizados y asociaciones como valores/iteradores definidos con consumidores; no implementa las consultas remotas, C9, ni un servicio central. Las firmas Java concretas y políticas de calidad siguen siendo propuestas hasta T03. La estimación residual no separa por sí sola pérdidas técnicas de fraude confirmado.
+CRC-08 (p. 11) confirma el cálculo de todos los circuitos y transformadores por mes del año piloto, comparando inyección del macromedidor contra consumo de medidores asociados. `ICalculoBalanceEnergetico` es la interfaz funcional provista por C8; `IConsultaHistorica` (C4) e `IConsultaTopologia` (C6) son requeridas. La biblioteca Java recibe datos normalizados y asociaciones como valores/iteradores definidos con consumidores; no implementa las consultas remotas, C9, ni un servicio central. Las firmas Java concretas y políticas de calidad están propuestas en T03/17, todavía sujetas a aprobación. La estimación residual no separa por sí sola pérdidas técnicas de fraude confirmado.

@@ -10,10 +10,10 @@ Unitarias para dominio/generador; contratos para serialización y adaptadores; i
 | AT-02 | Payload válido, campo faltante, fecha inválida, ID huérfano, NaN | Siete campos R12 presentes conforme contrato aprobado; inválidos rechazados explícitamente |
 | AT-03 | Inyectar cuatro eventos críticos F1, sobretensión R1 y cuatro ejemplos de reporte de campo F7 | Códigos acordados, evento en agenda y registro, coherencia de estado/lectura; reportes por contrato de campo sin lecturas ficticias |
 | AT-04 | Repetir agenda con cada destino | Cada receptor recibe y procesa conforme su contrato; sin envíos cruzados; correlación por ID |
-| AT-05 | Dos runs misma semilla/configuración y uno con otra | Misma agenda lógica y payloads en los primeros (sin orden de llegada/tiempos de pared); cambios esperados en el tercero |
+| AT-05 | Dos runs misma semilla/configuración (incluida cadencia fuente 30/60 s y perfil residencial/comercial/industrial) y uno con otra | Misma agenda lógica y payloads en los primeros; la figura 1 no fija curvas ni proporciones; el tercero cambia solo según la opción variada |
 | AT-06 | Picos superiores a capacidad y cancelación | Límite de concurrencia y pendientes respetado, contabilización de no ofrecidos y cierre sin fugas |
 | AT-07 | Timeout, conexión fallida, rechazo y retry configurado | Identidad estable, intentos acotados, sin falsas confirmaciones |
-| AT-08 | Perfilado de fuente docente | Inventario, esquema, cadencia/unidades y cobertura de 12 meses; faltantes visibles |
+| AT-08 | Perfilado de CSV estructurados de topología y datagramas del año piloto | Inventario, esquema, cadencia histórica/unidades y cobertura de 12 meses; faltantes visibles. CSV está confirmado por F9, sus columnas no |
 | AT-09 | Topología inválida, duplicada o huérfana | Rechazo/advertencia según política, no crear asociaciones falsas |
 | AT-10 | Carga repetida e interrupción/reanudación | No duplica, manifiesto conciliado, publicación únicamente al completar; ambas arquitecturas misma versión lógica |
 | AT-11 | Registros corruptos/conflictivos y lectura por lotes | Rechazos con motivo, conteos reconciliados, memoria acotada y dry-run no escribe |
@@ -54,6 +54,10 @@ Mismo dataset, alcance, versión del núcleo y salida. Medir desde inicio de con
 ## Evidencias para entregar al equipo (sin editar el informe global)
 `run_id`, fecha, commit, versión dataset/política, configuración, hardware/red, destino, log/salida, resumen métricas y resultado de validación. Capturas reales de emisión de eventos y recepción; salida de carga y conciliación; tabla/archivo de balances comparados; aportes de exactitud y explicación de fallos propios. P4 consolida las mediciones comparativas con el equipo; P2 no implementa el harness ni asume la elaboración de gráficos globales. Conservar artefactos de pruebas sin datos sensibles ni secretos.
 
+## Evidencia documental de T03 — política R7
+
+`17-politica-analitica-r7.md` presenta oráculos sintéticos revisados por aritmética independiente, reglas para los cuatro formatos posibles, estados de calidad y clasificación configurable. Esta revisión acredita consistencia de los ejemplos documentados; no ejecuta AT-12–20 ni implementa el normalizador/calculador. AT-12/13 siguen pendientes de observaciones/dataset real; AT-14–16 quedan con oráculos matemáticos propuestos; AT-17 conserva valores de umbral/racha solo para ejemplo; AT-18–20 requieren código y/o consumidores externos. Ninguno de esos AT se marca como aprobado por T03.
+
 ## Pruebas Java/Ice adicionales
 Preferir JUnit en la versión del repo; no agregar otro framework sin coordinación.
 
@@ -85,7 +89,10 @@ AT-26–27 acreditados por T00; AT-28 parcial respecto a checkout limpio, ver 13
 ## Subcasos F7 (extensiones de AT existentes)
 - AT-02a: aceptar `2026-01-15 15:00:00`, rechazar día imposible y formato ISO con offset en el campo lógico R12; probar conversión reversible según zona acordada. El formato de logs no se restringe.
 - AT-03a: emisión de sobretensión y reportes de campo de los cuatro ejemplos F7, catálogo parametrizado y sin inventar medidas eléctricas; stub distingue ambos canales. AT-23 verifica mapeo Ice cuando se apruebe.
-- AT-21/22 (coordinados): QAW F7 pp. 17–19 son objetivos propuestos: 99% procesado y persistido en ≤10 s desde recepción bajo carga objetivo, detección de falla ≤15 s y recuperación ≤60 s sin pérdida de confirmados, ≥95% solicitudes mensuales en <30 s sin interrumpir telemetría. P4 mide backend y P1 confirma objetivos; P2 ofrece perfiles escalables y evidencia propia, no afirma cumplimiento. No extrapolar directamente 800.000–2.000.000 medidores a cantidad de hilos ni a una tasa sin cadencia.
+- AT-21/22 (coordinados): QAW F7 pp. 17–19 siguen siendo objetivos propuestos: 99% procesado y persistido en ≤10 s desde recepción bajo carga objetivo, detección de falla ≤15 s y recuperación ≤60 s sin pérdida de confirmados, ≥95% solicitudes mensuales en <30 s sin interrumpir telemetría. F9 añade contexto de 800.000/2.000.000 dispositivos, transmisión cada 30/60 s y 15–25 millones diarios, cuya inconsistencia no se ha resuelto. P4 mide backend y P1 confirma objetivos; P2 ofrece configuraciones/perfiles y evidencia propia, no afirma cumplimiento. La cifra de población no se convierte en número de hilos, carga obligatoria ni capacidad demostrada.
+
+## Contexto de escala y control experimental F9
+Los runs deben registrar dispositivos activos por perfil, cadencia configurada, tasa ofrecida, duración, destino, población simulada y hardware. Los escenarios fuente-alineados incluyen 30 y 60 segundos; otros intervalos deben declararse como desviación experimental. El contexto de 800.000 a 2.000.000 de medidores y 120 circuitos/miles de transformadores no obliga a reproducir toda la ciudad en una máquina. El volumen contextual de 15–25 millones diarios y el cálculo derivado de la cadencia se mantienen como discrepancia abierta; no modificar los oráculos ni afirmar AT-21/22 con base en la aritmética conceptual.
 
 ## Evidencia de ampliación T02 — 2026-11-28
 

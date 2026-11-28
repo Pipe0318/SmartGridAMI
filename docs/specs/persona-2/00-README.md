@@ -1,6 +1,6 @@
 # Smart Grid AMI | Spec-Driven Development — Persona 2
 
-**Versión:** 0.6.0 · alineación con Dorfman corregido; contratos técnicos pendientes · 2026-11-28
+**Versión:** 0.7.0 · incorpora contraste con el enunciado original del Parcial 2 · 2026-11-28
 
 ## Objetivo
 Implementar simulación AMI, preparación del dataset anual y un núcleo de analítica R7 independiente de la arquitectura. Este paquete contiene especificaciones y referencias a la evidencia de T00 ya aportada, no código productivo ni nuevos resultados de ejecución.
@@ -14,7 +14,9 @@ Implementar simulación AMI, preparación del dataset anual y un núcleo de anal
 - **[F6]** División completa de Personas 1–4 facilitada por el usuario; matriz vinculante en `14-ownership-handoffs.md`.
 - **[F7]** `Parcial 2 Practico - Correcciones formato original (1).docx`, pp. 4–5, 7–15 y 16–19: R1/R7/R12 literales, CRC, interfaces, deployment preliminar y QAW propuestos. No equivale al enunciado original completo ni al deployment definitivo.
 - **[F8]** `SmartGridAMI.zip` y `Texto pegado(6).txt`: esqueleto T00, configuración, registro y logs de compilación aportados por el usuario.
-- **Pendientes:** aprobación externa del borrador de contratos T02, deployment definitivo, dataset real, política de criticidad y convenciones de integración. T00/T01 acreditadas; T02 parcial con evidencia en `10-pendientes-trazabilidad.md`.
+- **[F9]** `docs/enunciado parcial 2/Parcial_2_SmartGrid_AMI.pdf`, 5 páginas: enunciado original y fuente primaria directa para R1, R7, R11, R12, R13, escala y figura 1. F7 conserva los refinamientos Dorfman, CRC, interfaces y QAW; los literales se contrastan contra F9.
+- **Precedencia de fuentes:** F9 es la referencia literal para los requerimientos originales; F7 es una fuente complementaria de análisis/correcciones, sin convertir propuestas técnicas en requisitos originales. F1 y F2–F8 conservan su alcance previo.
+- **Pendientes:** aprobación externa del borrador de contratos T02, deployment definitivo, archivos/diccionario CSV real, política de criticidad, aclaración de cifras de cadencia/volumen y convenciones de integración. T00/T01 acreditadas; T02 parcial con evidencia en `10-pendientes-trazabilidad.md`.
 
 Leyenda: **OFICIAL** = exigencia explícita de F1; **ASIGNADO** = F2; **PROPUESTA** = decisión técnica revisable; **PENDIENTE** = no puede cerrarse sin evidencia adicional. Los identificadores internos P2-* no sustituyen R7/R12 oficiales. Si el Parcial 2 o un contrato acordado contradice una propuesta, actualizar primero la especificación y sus pruebas. No reinterpretar requisitos oficiales sin documentar la discrepancia.
 
@@ -38,6 +40,7 @@ Leyenda: **OFICIAL** = exigencia explícita de F1; **ASIGNADO** = F2; **PROPUEST
 | `12-java-ice.md` | Arquitectura técnica Java, concurrencia, Slice, proxies y pruebas |
 | `15-dorfman-contratos.md` | Trazabilidad F7, contratos lógicos, decisiones abiertas y handoffs |
 | `16-propuesta-contratos-r12-r1.md` | Propuesta T02 de Slice, R12/R1, ACK e integración para aprobación |
+| `17-politica-analitica-r7.md` | Política matemática/técnica R7 propuesta en T03, parcial hasta acuerdos externos |
 | `examples/r12.provisional.schema.json` | Fixture lógico JSON ilustrativo; no define el formato de red Ice |
 | `examples/r7-fixture.json` | Fixture sintético de referencia, no dataset docente |
 | `examples/r12.*.json`, `examples/field-report.*.json` | Fixtures sintéticos de contrato T02; no son datos docentes ni serialización Ice |
@@ -47,8 +50,8 @@ Descomprimir en la raíz preservando `docs/specs/persona-2/`. No reemplazar arch
 
 ## Flujo SDD
 1. Ejecutar T00: crear exclusivamente el esqueleto de los tres directorios propios desde cero conforme a `13-bootstrap.md`. Establecer el build inicial y verificarlo; no implementar lógica funcional todavía. Las decisiones de toolchain se documentan dentro de T00.
-2. T01 verifica inventario y toolchain; T02–03 requieren acuerdos de contratos y política R7 antes de implementarlos.
+2. T01 verifica inventario y toolchain. T02 sigue pendiente de aprobación externa; T03 dejó una política R7 v0.1 versionada y parcial. Su cálculo local es independiente de la aprobación del transporte T02. T04 puede seleccionarse con la política provisional explícita y sin elegir el formato docente.
 3. Implementar tareas pequeñas en orden, primero pruebas de contrato y casos matemáticos; registrar resultados de comandos realmente ejecutados.
 4. Integrar solo los adaptadores propios y proporcionar fixtures; los responsables externos ejecutan sus consumidores. Colaborar con Persona 4 en la ejecución y análisis de experimentos, sin implementar su harness, y conservar evidencias propias. Actualizar las especificaciones si cambia una decisión, nunca ajustar el oráculo solo para hacer pasar una prueba.
 
-**Estado:** proyecto greenfield; T00 completada, T01 verificada y T02 parcial el 2026-11-28. La propuesta Slice espera aprobación de P1/P3/P4; no se ha iniciado T03. Evidencias: `13-bootstrap.md` (T00), `10-pendientes-trazabilidad.md` (T01/T02) y `16-propuesta-contratos-r12-r1.md`.
+**Estado:** proyecto greenfield; T00 aprobada, T01 completada, T02 técnicamente validada con 20 pruebas exitosas y pendiente de aprobación externa, T03 con trabajo de política finalizado y estado parcial por decisiones externas. SDD v0.7.0 incorpora F9 sin repetir T03. Evidencias: `13-bootstrap.md`, `10-pendientes-trazabilidad.md`, `16-propuesta-contratos-r12-r1.md` y `17-politica-analitica-r7.md`.

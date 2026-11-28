@@ -205,3 +205,7 @@ Al aprobarse, los responsables designan el contrato compartido y su versión. P2
 ## 10. Verificación local de la propuesta
 
 La propuesta se valida en aislamiento con `slice2java` 3.7.11. Los comandos y sus resultados reales, directorio generado ignorado por Git y revisión de que el `.ice` continúa en test scope se registran en `10-pendientes-trazabilidad.md`. Esta generación no hace al contrato dependencia productiva ni constituye aprobación externa.
+
+## 11. Contraste con el enunciado original F9 (SDD v0.7.0)
+
+F9 p. 3 enumera los mismos siete elementos R12 de esta propuesta. No hay contradicción que justifique reemplazar el `.ice`, fixtures o pruebas, y se conservan sin cambios. F9 p. 1 menciona otras variables que el sensor puede registrar (corriente, potencia reactiva, factor de potencia y estado de tamper); no aclara si todas forman parte del mismo datagrama ni las añade a la lista literal R12. Esta ambigüedad se entrega a revisión externa antes de ampliar o ratificar el esquema. F9 p. 2 pide identificadores de estado estandarizados pero no suministra catálogo ni valores; los enums de esta propuesta y las 20 pruebas de T02 continúan siendo candidatos locales, no códigos oficiales.

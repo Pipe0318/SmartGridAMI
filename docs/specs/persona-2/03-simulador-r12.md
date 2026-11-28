@@ -1,6 +1,20 @@
 # Especificación del simulador concurrente y R12
 
-**Fuente:** F1 p. 2 §2.4.3. F7 pp. 8–9 (CRC-01/02) confirma campos y formato temporal literal. Unidades no explícitas, códigos, zona y contrato Slice siguen pendientes.
+**Fuentes:** F1 §2.4.3; F9 pp. 1–3 (enunciado original); F7 pp. 8–9 (CRC-01/02) precisa campos y formato temporal literal. Unidades no explícitas, códigos estandarizados concretos, zona y contrato Slice siguen pendientes.
+
+## Cadencia y escala del escenario
+F9 p. 1 indica transmisión periódica por medidor cada **30 o 60 segundos**. `transmission_interval_seconds` debe ser configurable; los perfiles alineados con fuente usan esos dos valores. Cualquier intervalo distinto es una desviación experimental declarada, no una nueva frecuencia oficial. El enunciado no determina si cada evento crítico agrega un datagrama fuera de la cadencia periódica.
+
+F9 describe aproximadamente 800.000 Smart Meters, 2.000.000 proyectados, cerca de 120 circuitos, miles de transformadores y 15–25 millones de datagramas diarios. Con una hipótesis meramente aritmética de que cada medidor transmite exactamente una vez por intervalo y todos están activos:
+
+| Población conceptual | 60 s | 30 s |
+|---:|---:|---:|
+| 800.000 | 1.152.000.000 datagramas/día | 2.304.000.000 datagramas/día |
+| 2.000.000 | 2.880.000.000 datagramas/día | 5.760.000.000 datagramas/día |
+
+La cifra fuente de 15–25 millones/día es entre 46,08 y 384 veces menor que los extremos de esa combinación de hipótesis. Es una **inconsistencia de magnitudes no resuelta**: el PDF no precisa si las cifras cubren idéntico alcance, población activa o definición de datagrama. No se elige una explicación. Los números son contexto, no valores por defecto ni capacidad garantizada del simulador. La capacidad real del prototipo se mide para una configuración, hardware y entorno concretos; P4 dirige las pruebas comparativas.
+
+El enunciado enumera categorías residencial, comercial e industrial en la figura 1. Se modelan como perfiles seleccionables, con curvas/valores sintéticos configurables para pruebas. No hay curva horaria, potencia nominal, mezcla poblacional ni consumo oficial por categoría.
 
 ## Componentes lógicos propuestos
 - `TopologyProvider`: carga topología normalizada y valida asociaciones.
@@ -23,6 +37,8 @@
 | cumulative kwh | `cumulative_kwh` número finito | kWh acumulados; no decreciente en operación normal |
 | event code | `event_code` | Enum y representación exacta pendientes |
 
+F9 p. 1 también menciona corriente, potencia reactiva, factor de potencia y estado de tamper como variables registradas por sensores. R12 p. 3 enumera siete elementos de extracción; no se agregan campos a la propuesta Slice, fixtures ni contrato hasta que los responsables aclaren si esas otras variables viajan en el mismo datagrama o pertenecen a otra medición.
+
 No imponer campos extra obligatorios. `device_type`, `message_id`, `run_id`, `sequence` y timestamps de medición experimental son **metadatos propuestos** para correlación y deduplicación, en envoltura o transporte solo si los consumidores lo aprueban. Si no se aceptan, acordar una identidad inequívoca por canal, no deduplicar por timestamp únicamente. El esquema de `examples/` es un fixture lógico JSON para pruebas, no el contrato Slice ni el formato binario de Ice.
 
 Ejemplo ilustrativo (valores sintéticos; `NORMAL` no es código oficial):
@@ -33,7 +49,7 @@ Ejemplo ilustrativo (valores sintéticos; `NORMAL` no es código oficial):
 ### Tipos de dispositivo
 | Tipo | Responsabilidad simulada | Decisión a confirmar |
 |---|---|---|
-| SMART_METER | Lecturas de cliente asociado a transformador | Rangos y perfil de potencia |
+| SMART_METER | Lecturas de cliente asociado a transformador; perfil seleccionable `RESIDENTIAL`, `COMMERCIAL` o `INDUSTRIAL` | F9 ilustra las tres categorías, no sus curvas, mezcla ni valores; rangos y perfil de potencia pendientes |
 | MACROMETER | Energía de entrada del transformador | Identidad, coherencia con carga y pérdidas |
 | FIELD_TERMINAL | Reportes de cuadrilla concurrentes | Canal funcional IIngresoReportesCampo (C1), separado de R12; firma y campos pendientes; no inventar lecturas |
 
@@ -48,6 +64,8 @@ Ejemplo ilustrativo (valores sintéticos; `NORMAL` no es código oficial):
 
 No fijar voltaje nominal ni límites de sobrecarga como requisito oficial; separar valores de fixture y parámetros de topología. Los nombres lógicos de esta tabla no son códigos oficiales. Códigos, límites y recuperación se acuerdan con P3/P4. El evento TAMPER es una alarma simulada; no equivale a demostrar hurto por R7.
 
+F9 p. 2 requiere identificadores de estado estandarizados, pero no provee el catálogo ni sus valores. Los nombres de evento aquí y en P2-CONTRACT-01 siguen siendo candidatos; las 20 pruebas T02 validan la propuesta local, no una estandarización aprobada.
+
 ## Generación y concurrencia
 1. Validar configuración y topología, asignar estados independientes a cada dispositivo.
 2. Crear agenda determinista (tiempos lógicos, semilla por dispositivo/escenario y ordinal). Puede persistirse en streaming o bloques para replay.
@@ -57,7 +75,7 @@ No fijar voltaje nominal ni límites de sobrecarga como requisito oficial; separ
 6. Registrar ofrecidos, intentos, confirmaciones y errores; manejar timeout, límite de cola, cierre y cancelación. Sin bucles de retry infinitos.
 
 ## Configuración propuesta (Java; formato según repo)
-`target`, `topology_path`, `seed`, `start_timestamp`, `duration_seconds` o `message_limit`, `device_counts`, `rate_per_second`, `burst_schedule`, `max_in_flight`, `max_pending`, `timeout_ms`, `event_schedule`, `retry_policy`, `output_dir`. Validar positivos y consistencia, establecer precedencia entre duración y cantidad. Perfiles propuestos: smoke, steady, burst, critical, failure. Las tasas y poblaciones concretas del benchmark se aprueban con QAW y capacidad disponible.
+`target`, `topology_path`, `seed`, `start_timestamp`, `duration_seconds` o `message_limit`, `device_counts`, `consumer_profile` (`RESIDENTIAL`/`COMMERCIAL`/`INDUSTRIAL`), `transmission_interval_seconds` (30/60 para escenario fuente), `rate_per_second`, `burst_schedule`, `max_in_flight`, `max_pending`, `timeout_ms`, `event_schedule`, `retry_policy`, `output_dir`. Validar positivos y consistencia entre población, intervalo y tasa configurados; establecer precedencia entre duración y cantidad. Perfiles de experimento propuestos: smoke, steady, burst, critical, failure. La escala contextual (800k/2M) no se carga como predeterminada ni implica un hilo por medidor; P4 y el equipo acuerdan escalas de prueba según QAW y capacidad disponible. Registrar población, tasa y cadencia reales en cada run.
 
 ## Reintentos y comparabilidad
 La política de transporte se acuerda con ambos receptores. En pruebas de carga base, mantener misma semántica de oferta; registrar limitación/contrapresión en vez de reemplazar mensajes perdidos. Si se activa retry, preservar identidad lógica, contabilizar intentos por separado y registrar su configuración. El simulador no implementa outbox/inbox del backend ni declara entrega garantizada por publicar en una cola.
