@@ -33,3 +33,7 @@ Los cuatro participan en ejecución y análisis de experimentos. P2 puede ejecut
 - Cierre local: código propio, pruebas propias, documentación y artefactos listos; registrar limitaciones. Un stub no acredita integración real.
 - Gate externo: recepción real, integración anual dual, equivalencia con resultados reales y experimentación comparativa dependen de P3/P4 y del dataset. P2 aporta/verifica evidencia, no asume propiedad de esos entregables. Si faltan, reportar `local listo / integración pendiente` sin declarar el requisito global satisfecho.
 - T00 es primera tarea y solo crea las tres rutas técnicas propias. No se crean placeholders ajenos ni se inicializa el build global.
+
+
+## Mapeo F7
+P2: núcleo C8 (`ICalculoBalanceEnergetico` como capacidad lógica), emisión de medidores/terminales y datos. C1/C2/C3/C4/C6/C9 y C15 productivo no se implementan por P2. P3/P4 definen los receptores equivalentes a `IRecepcionDatagramas`/`IIngresoReportesCampo` y acceso a histórico/topología; P1 confirma gateway y deployment. Si una responsabilidad productiva no está asignada explícitamente, elevarla al equipo, no asumirla.

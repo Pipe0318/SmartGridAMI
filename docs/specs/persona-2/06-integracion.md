@@ -49,11 +49,14 @@ El verificador es un comparador de salidas exportadas, no un orquestador ni un h
 | Decisión | Estado |
 |---|---|
 | Middleware | ZeroC Ice (F3) |
-| Slice, operación, modo de invocación, transporte, identidad, endpoints/locator | Pendiente del deployment y receptor |
-| Representación R12, tipos, unidades y códigos | Pendiente del Parcial 2 y validación de consumidores |
+| Propuesta Slice/operaciones | Borrador P2-CONTRACT-01 v0.1 y generación local en 16; pendiente aprobación P1/P3/P4. No es dependencia productiva |
+| Modo de invocación/transporte, identidad Ice, endpoints/locator | Pendiente del Deployment y receptores; no se deduce del nombre `IRecepcionDatagramas` |
+| Representación R12, tipos, unidades y códigos | Campos y fecha R12 confirmados por F7; tipos, unidades V/kW, enums y zona son propuestas pendientes de consumidores |
 | Identificación de dispositivo, mensaje y corrida | Pendiente; propuesta en 03 |
 | ACK, timeout, retry, rechazo, duplicado y persistencia | Pendiente por arquitectura; distinguir etapas |
 | Autenticación y configuración | Pendiente; nunca guardar secretos en repo |
+
+La propuesta técnica y los acuerdos solicitados están en `16-propuesta-contratos-r12-r1.md`; el `.ice` solo reside en el source set de pruebas para validación sintáctica y generación aislada. La semántica de respuesta del documento es candidata, no acuerdo de los receptores.
 
 ### API lógica de adaptador emisor
 `send(payload, metadata) -> SendOutcome` con estados conceptuales `TRANSPORT_ACCEPTED`, `TRANSPORT_REJECTED`, `TIMEOUT`, `SEND_ERROR`, `UNCONFIRMED`. `PROCESSED` solo mediante confirmación inequívoca o log del consumidor. En Ice datagram/oneway, la finalización local no confirma recepción ni procesamiento; en twoway, interpretar la respuesta según la semántica pactada. No fijar códigos HTTP como universales. Registrar ID de correlación, intento, instante y error sanitizado.
@@ -65,7 +68,7 @@ El verificador es un comparador de salidas exportadas, no un orquestador ni un h
 - Ambos ejecutan el mismo alcance temporal, entidades, filtros y validaciones; la prueba comparativa informa carga previa, cache, I/O, serialización y tiempo de orquestación según límites medidos.
 
 ## Prueba de contrato previa a integración
-1. Aprobar fixture R12 y los cuatro eventos con ambos responsables.
+1. Aprobar fixture R12, cuatro eventos críticos F1, sobretensión R1 y reportes de campo diferenciados con ambos responsables.
 2. Enviar fixture a un stub que valide esquema y registre concurrencia; luego a cada receptor real.
 3. Verificar el ID en la persistencia y/o confirmación final; medir separadamente recepción y procesamiento.
 4. Ejecutar fixtures R7 por ambos adaptadores con la misma política y comparar filas y estados.
@@ -79,3 +82,7 @@ Los módulos receptores son externos al alcance de escritura. Persona 2 solo imp
 
 ## Handoffs F6
 Consultar 14 para entregables y propietarios. P1 confirma coherencia de protocolos y deployment; P3/P4 acuerdan contratos de recepción y ejecutan sus consumidores. P4 posee las pruebas de carga comparativas. Persona 2 no crea adaptadores receptores, workers ni cambios de infraestructura; solo adaptadores emisores y pruebas locales (o validación de interfaces externas disponibles).
+
+
+## Interfaces funcionales F7 (no firmas Slice)
+`IRecepcionDatagramas` y `IIngresoReportesCampo` provistas por C1 son puntos funcionales distintos; el simulador consume sus equivalentes acordados. La ruta preliminar de medidores pasa por Gateway AMI (externo); reportes de C15 llegan a C1. P1 confirma si el simulador representa también el salto de gateway o usa un destino directo; P2 no implementa infraestructura de gateway. C8 provee `ICalculoBalanceEnergetico` y depende funcionalmente de `IConsultaHistorica`/`IConsultaTopologia`; P3/P4 proporcionan sus adaptadores. Ver 15; ninguna firma, puerto, modo Ice ni topología física se deduce de un nombre de interfaz.

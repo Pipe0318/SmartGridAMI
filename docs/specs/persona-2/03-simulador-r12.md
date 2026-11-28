@@ -1,6 +1,6 @@
 # Especificación del simulador concurrente y R12
 
-**Fuente:** F1 p. 2 §2.4.3. Nombres serializados, unidades no explícitas, códigos y modo de transporte Ice están pendientes de R12 completo y acuerdos de integración.
+**Fuente:** F1 p. 2 §2.4.3. F7 pp. 8–9 (CRC-01/02) confirma campos y formato temporal literal. Unidades no explícitas, códigos, zona y contrato Slice siguen pendientes.
 
 ## Componentes lógicos propuestos
 - `TopologyProvider`: carga topología normalizada y valida asociaciones.
@@ -17,7 +17,7 @@
 |---|---|---|
 | meter id | `meter_id` string no vacío | ID estable, existe en inventario de dispositivos según tipo |
 | transformer id | `transformer_id` string no vacío | Asociación topológica válida; semántica terminal pendiente |
-| timestamp | `timestamp` ISO 8601 con offset | Reloj simulado; normalización a UTC para intercambio propuesta |
+| timestamp | `timestamp` texto `YYYY-MM-DD HH24:MI:SS` (Java `uuuu-MM-dd HH:mm:ss`) | Formato literal F7, fecha válida; zona acordada pendiente. Instant interno posible; no asumir UTC en texto sin offset |
 | voltage rms | `voltage_rms` número finito | V propuesta, no negativo |
 | active power | `active_power` número finito | kW propuesta; signo/importación/exportación pendiente |
 | cumulative kwh | `cumulative_kwh` número finito | kWh acumulados; no decreciente en operación normal |
@@ -27,7 +27,7 @@ No imponer campos extra obligatorios. `device_type`, `message_id`, `run_id`, `se
 
 Ejemplo ilustrativo (valores sintéticos; `NORMAL` no es código oficial):
 ```json
-{"meter_id":"SM-001","transformer_id":"T-001","timestamp":"2026-01-15T15:00:00Z","voltage_rms":120.0,"active_power":1.2,"cumulative_kwh":135.4,"event_code":"NORMAL"}
+{"meter_id":"SM-001","transformer_id":"T-001","timestamp":"2026-01-15 15:00:00","voltage_rms":120.0,"active_power":1.2,"cumulative_kwh":135.4,"event_code":"NORMAL"}
 ```
 
 ### Tipos de dispositivo
@@ -35,17 +35,18 @@ Ejemplo ilustrativo (valores sintéticos; `NORMAL` no es código oficial):
 |---|---|---|
 | SMART_METER | Lecturas de cliente asociado a transformador | Rangos y perfil de potencia |
 | MACROMETER | Energía de entrada del transformador | Identidad, coherencia con carga y pérdidas |
-| FIELD_TERMINAL | Reportes de cuadrilla concurrentes | Significado de campos eléctricos y códigos propios en R12; no inventar ceros o lecturas para reportes sin medición |
+| FIELD_TERMINAL | Reportes de cuadrilla concurrentes | Canal funcional IIngresoReportesCampo (C1), separado de R12; firma y campos pendientes; no inventar lecturas |
 
 ### Eventos críticos
 | Nombre lógico propuesto | Comportamiento del escenario | Prueba |
 |---|---|---|
+| OVERVOLTAGE | Lectura por encima de umbral configurable (R1 F7) | Código y valor consistentes |
 | VOLTAGE_DROP | Lectura por debajo de umbral configurable acordado | Código y valor consistentes |
 | OVERLOAD | Superar umbral de potencia/carga aplicable | Código y lectura coherentes |
 | LAST_GASP | Emitir señal de pérdida de suministro; detener lecturas normales hasta recuperación configurada | Evento emitido y estado de dispositivo |
 | TAMPER | Evento sintético de manipulación/fraude | Código y correlación visibles |
 
-No fijar voltaje nominal ni límites de sobrecarga como requisito oficial; separar valores de fixture y parámetros de topología. La lista y estados de recuperación se revisan con el contrato R12 del Parcial 2. El evento TAMPER es una alarma simulada; no equivale a demostrar hurto por R7.
+No fijar voltaje nominal ni límites de sobrecarga como requisito oficial; separar valores de fixture y parámetros de topología. Los nombres lógicos de esta tabla no son códigos oficiales. Códigos, límites y recuperación se acuerdan con P3/P4. El evento TAMPER es una alarma simulada; no equivale a demostrar hurto por R7.
 
 ## Generación y concurrencia
 1. Validar configuración y topología, asignar estados independientes a cada dispositivo.
@@ -69,3 +70,9 @@ Separar el modelo de dominio Java de las clases generadas a partir de Slice. Map
 
 ## Propiedad F6
 Los perfiles de carga y medición local del generador son propios. P4 implementa y dirige el harness comparativo, colas/broker/workers y entrega confiable; P3/P4 implementan recepción, persistencia y notificaciones de sus servicios. P2 no crea esos componentes. Aportar logs y agenda al equipo.
+
+
+## Reportes de campo (R1, F7 pp. 8–9, 13–15)
+Simular un flujo independiente hacia `IIngresoReportesCampo`: los ejemplos son fusible primario fundido, aceite dieléctrico degradado, acometida adulterada y transformador sobrecargado. No exigir voltaje, potencia o kWh a un reporte sin medición. Propuesta de modelo interno: identidad de terminal, elemento eléctrico afectado, instante y tipo de evento; campos exactos, catálogo y autenticación de prueba sujetos a T02. C3 aplica categoría/prioridad oficial; P2 solo selecciona tipos de evento del catálogo acordado. C15 real y C11 no pertenecen a P2. Agenda reproducible y métricas distinguen telemetría de reportes. Gateway AMI es una frontera externa en F7, no C16 ni nuevo módulo P2; confirmar destino real con P1/P3/P4.
+
+**Propuesta T02:** `16-propuesta-contratos-r12-r1.md` define un payload Slice de exactamente siete campos R12, sobres de correlación separados, enums candidatos y un mensaje R1 independiente. La fuente `.ice` está aislada en `src/test/slice/proposal/`; fue generada con `slice2java` 3.7.11, pero no se usa como contrato productivo hasta aprobación externa.

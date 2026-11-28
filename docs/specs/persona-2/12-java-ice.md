@@ -3,7 +3,7 @@
 **Estado:** Java y ZeroC Ice confirmados por F3. Diseño de clases y opciones técnicas propuestos; no son contratos aprobados ni implementación. Fuente de requisitos: F1 §2.4 y asignación F2. Referencia técnica: documentación oficial Ice 3.8 (solo para explicar conceptos, no fija versión del proyecto).
 
 ## 1. Creación de toolchain (T00) y verificación (T01)
-- Seleccionar y comprobar durante T00, y verificar durante T01, JDK y target de compilación, Maven/Gradle u otro build, versión Ice, plugin o ejecutable `slice2java`, ubicación de .ice, dependencias y nombres de paquetes generados; no asumir Java 21/24 ni Ice 3.7/3.8.
+- Seleccionar y comprobar durante T00, y verificar durante T01, JDK y target de compilación, Maven/Gradle u otro build, versión Ice, plugin o ejecutable `slice2java`, ubicación de .ice, dependencias y nombres de paquetes generados; verificar la configuración local confirmada Java 21 e Ice 3.7.11; no actualizar unilateralmente.
 - Confirmar versión JUnit, comandos reales de build/test, CI y ejecución de cada nodo. Crear configuración de generación inicial o conservar la existente; no editar bindings a mano.
 - Localizar contratos de ingesta, identidad de objeto, operaciones, endpoint/locator, autenticación, serialización, unidades y política de respuesta. Acordar cambios con propietarios.
 
@@ -29,7 +29,7 @@ Separar artefactos de simulación y analítica; usar el mecanismo de dependencia
 - Medir duración local con `System.nanoTime()`; usar reloj UTC/Instant para correlación y registrar sincronización si se comparan relojes entre nodos. Cerrar ordenadamente admisión, envíos pendientes, executor y Communicator según API de la versión confirmada.
 
 ## 4. Slice y frontera Ice (T02, T13, T20–21)
-No generar un `.ice` normativo antes de acordar el contrato del equipo. Una prueba Slice aislada de toolchain en T00 no es un contrato R12. El mapa lógico provisional es: meter id → String; transformer id → String; timestamp → Instant en dominio, tipo de red pactado; voltage rms → valor numérico en V (propuesta); active power → valor numérico en kW (propuesta); cumulative kwh → valor numérico en kWh; event code → enum/código pactado. Para cantidades con representación decimal exacta en R7, mapear desde datos fuente, no imponer double como almacenamiento analítico. JSON de ejemplo es fixture, no formato de RPC.
+No generar un `.ice` productivo antes de acordar el contrato del equipo. Para T02 se conserva una propuesta Slice aislada en `src/test/slice/proposal/` y documentada en 16; no se incluye en fuentes productivas ni en el POM. La propuesta usa `string` para IDs/timestamps, `double` para lecturas R12 y enum candidato para `eventCode`; es un mapeo de red, no una decisión de almacenamiento R7. El dominio puede convertir el timestamp a `LocalDateTime`/`Instant` solo con zona acordada; formato literal F7 `uuuu-MM-dd HH:mm:ss`. JSON de ejemplo es fixture, no formato de RPC.
 
 Flujo: estado Java → generador R12 → adaptador emisor → DTO generado por Slice → proxy Ice → servant del receptor → ingesta según arquitectura. El cliente configura destino externo; reutiliza Communicator y proxies apropiados, sin recrearlos por mensaje. Receptores, operaciones, códigos, endpoints y registro/descubrimiento son decisiones conjuntas.
 
@@ -48,7 +48,7 @@ Datagrama R12 es un concepto de dominio; no implica por sí solo Ice datagram. S
 - Si se requiere RPC de analítica, los propietarios de arquitectura definen Slice de orquestación/worker y mapean DTO a dominio; Persona 2 no altera topología ni implementa su broker.
 
 ## 6. Gates y pruebas
-T00 crea solo estructura y builds locales de Persona 2 y valida AT-26–28; T01 confirma inventario; T02 contrato aprobado; T04–08 tests puros JUnit; T09–14 stub con límites y posterior adaptador; T20–21 validación con receptores Ice en procesos separados; T22 verifica misma biblioteca y ejecución diferenciada; T23–26 dataset real, equivalencia, evidencia y docs. AT-23–25 complementan AT-01–22. Ninguna prueba ejecutada todavía.
+T00 crea solo estructura y builds locales de Persona 2 y valida AT-26–28; T01 confirma inventario; T02 contrato aprobado; T04–08 tests puros JUnit; T09–14 stub con límites y posterior adaptador; T20–21 validación con receptores Ice en procesos separados; T22 verifica misma biblioteca y ejecución diferenciada; T23–26 dataset real, equivalencia, evidencia y docs. AT-23–25 complementan AT-01–22. T00 aprobada con smoke tests según 13; pruebas funcionales y de integración pendientes.
 
 ## 7. Fuentes técnicas oficiales (consultadas 2026-11-28)
 - Ice Invocation: https://docs.zeroc.com/ice/3.8/runtime/invocation
@@ -57,7 +57,7 @@ T00 crea solo estructura y builds locales de Persona 2 y valida AT-26–28; T01 
 - Slice Interfaces: https://docs.zeroc.com/ice/3.8/slice/interfaces
 - Slice Operations: https://docs.zeroc.com/ice/3.8/slice/operations
 
-Usar documentación de la versión instalada al implementar API concreta. Pendientes: ejecución de T00, Parcial 2, deployment, Slice, JDK/Ice/build, dataset, QAW. No se ha compilado ni ejecutado software.
+Usar documentación de la versión instalada al implementar API concreta. T00 ejecutada y T01 verificada; T02 tiene una propuesta generada/compilada en aislamiento, pendiente de aprobación en 16 y 10. Siguen pendientes deployment definitivo, dataset y aprobación final QAW. No se han ejecutado pruebas funcionales ni de integración.
 
 ## Propiedad F6
 P2 implementa solo cliente/emisor Ice y stubs aislados de pruebas locales. Los contratos Slice globales, si existen, se leen/importan según aprobación; los cambios se entregan como propuestas a sus responsables, nunca se editan directamente. Servants productivos, Broker, workers, infraestructura y harness comparativo pertenecen a P3/P4 según 14. No crear placeholders de esos componentes.

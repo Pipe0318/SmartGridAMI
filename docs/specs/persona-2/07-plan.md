@@ -1,7 +1,7 @@
 # Plan técnico de implementación
 
 ## Fase 0 — Creación de estructura, verificación y acuerdos
-Primero ejecutar T00 conforme a 13: crear únicamente el árbol y manifests locales propios, definir toolchain compatible, configuración de pruebas y smoke tests. Después verificar el inventario recién creado (T01) y acordar contratos (T02–03). Completar pendientes B01–B08 de 10. Acordar interfaces con consumidores y política R7. Java y Ice están confirmados. Para el build inicial, proponer Maven si no hay estándar del equipo; fijar versiones compatibles verificadas y documentar la decisión. No elegir Kafka, RabbitMQ, UDP, TCP ni una BD sin acuerdo arquitectónico. Documentar ADR breves si hay decisiones nuevas. Las fases 1–3 pueden avanzar con interfaces aisladas y fixtures mientras se resuelven acuerdos; no declarar integraciones completas.
+T00 aprobada conforme a 13 y T01 verificada conforme a 10: árbol, manifests locales, toolchain, inventario y comandos comprobados. No recrear el esqueleto ni repetir T00. T02–03 (contratos y política) siguen pendientes y requieren acuerdos, usando F7 y 15. Completar pendientes B01–B08 de 10. Acordar interfaces con consumidores y política R7. Java y Ice están confirmados. Para el build inicial, proponer Maven si no hay estándar del equipo; fijar versiones compatibles verificadas y documentar la decisión. No elegir Kafka, RabbitMQ, UDP, TCP ni una BD sin acuerdo arquitectónico. Documentar ADR breves si hay decisiones nuevas. Las fases 1–3 pueden avanzar con interfaces aisladas y fixtures mientras se resuelven acuerdos; no declarar integraciones completas.
 
 ## Distribución lógica propuesta (crear según 13 y adaptar si el equipo ya ha iniciado el build)
 

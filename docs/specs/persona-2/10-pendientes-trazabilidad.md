@@ -5,13 +5,13 @@
 | ID | Insumo / decisión | Impacto | Prioridad |
 |---|---|---|---|
 | B01 | Acuerdo de estructura exclusivamente propia, JDK/Ice, toolchain Slice, build y ramas; no existe repo implementado (F4) | Resuelto en T00; decisiones, rama conservada y comandos registrados en `13-bootstrap.md` | Cerrado para T00 |
-| B02 | Enunciado Parcial 2 / catálogo original R7 y R12, códigos/unidades y reglas de terminales | Esquema, eventos, semántica R7 | Bloqueante para contrato final |
+| B02 | R7/R12/R1 literales obtenidos en F7; confirmar códigos/unidades, zona y formato de reportes | Esquema, eventos, semántica R7 | Propuesta T02 v0.1 preparada y generada localmente; bloqueante para aprobación del contrato |
 | B03 | Deployment corregido/refinado y contratos de ingesta monolito/distribuido (Slice, proxies, modos Ice, transporte, puertos, formato, ACK) | Adaptadores y medición de entrega | Bloqueante para integración real |
 | B04 | Inventario/muestra representativa del histórico y topología CSV, diccionario, cadencia, año/zona, acumulado vs intervalo y resets | Parser, normalización, exactitud y carga real | Bloqueante para histórico definitivo |
 | B05 | Umbral de pérdidas, persistencia temporal, política de faltantes, precisión, definición de circuito y posible macro de cabecera | Clasificación y calidad R7 | Bloqueante para política final |
 | B06 | Motores/esquemas y credenciales mediante canal autorizado, ubicación del dataset, reglas de acceso | Carga y consulta de ambas arquitecturas | Bloqueante para carga real |
 | B07 | Patrones de procesamiento analítico acordados, interfaz de invocación y particionado | Ejecución dual y evidencia de fidelidad | Bloqueante para integración analítica |
-| B08 | Drivers/QAW priorizados, límites de hardware/red y protocolo de pruebas del equipo | Niveles y objetivos de carga, mediciones comparables | Bloqueante para benchmark definitivo |
+| B08 | Tres QAW propuestos disponibles F7 pp. 17–19; confirmar versión final, límites de hardware/red y protocolo P4 | Niveles y objetivos de carga, mediciones comparables | Bloqueante para benchmark definitivo |
 
 No hace falta enviar todo el dataset anual para diseñar el parser: inicialmente bastan cabeceras, diccionario, árbol de archivos y muestras de cada formato, incluyendo límites de mes, duplicados/reset si existen. No compartir credenciales en chat ni exportar información innecesaria. Para la validación anual sí se necesita acceso autorizado al dataset real.
 
@@ -40,13 +40,88 @@ No hace falta enviar todo el dataset anual para diseñar el parser: inicialmente
 `ADR-ID | fecha | estado (propuesto/aprobado/rechazado) | contexto | alternativas | decisión | justificación | responsables | impacto en specs y tests`.
 
 ## Estado de evidencia
-No se inspeccionó el código del repositorio, ni se recibieron el Parcial 2 completo, el deployment ni el dataset docente en esta solicitud. No se han ejecutado pruebas de software o experimentos. El paquete solo define especificación, ejemplos, criterios y plan. Actualizar este registro al recibir los documentos y cerrar cada bloqueo con enlace o ruta verificable.
+F8 aporta esqueleto, POM, smoke tests y logs: ambos clean verify exitosos, una prueba por módulo sin fallos ni omisiones; T00 aprobada. T01 se verificó el 2026-11-28; su registro histórico sigue a continuación. F7 aporta R7/R12/R1 literales, Dorfman, deployment preliminar y QAW propuestos. T01 solo inspeccionó reportes y resolvió árboles Maven; la ampliación T02 de pruebas locales y sus límites están documentados después del registro inicial. AT-01–25 no están acreditadas en su totalidad; no hay dataset docente ni resultados experimentales.
+
+## Registro de ejecución T01 — inventario y toolchain (2026-11-28)
+
+**Estado:** completada para los criterios de inventario y comandos reales de 08. No se ejecutó T02 ni se cambió código. T00 no se repitió.
+
+**Repositorio y ownership:** rama actual `feat/pipe`, HEAD `9d4d04b`, seguimiento `origin/feat/pipe`; `main` apunta a `29cc89a`. La copia de trabajo ya tenía cambios documentales de la actualización v0.6.0 en `docs/specs/persona-2/` antes del registro de T01; se conservaron. Los cambios de esta sesión se limitan a especificaciones propias. El árbol rastreado no contiene archivos de otros integrantes; no hay POM raíz, configuración global de build ni CI. No se usaron `git clean`, checkout temporal ni worktree, y no se afirma que la copia de trabajo esté limpia.
+
+**Toolchain observada:** `java -version` y `javac -version` informan Eclipse Temurin 21.0.4; `mvn -version` informa Apache Maven 3.9.16; `slice2java --version` informa ZeroC Slice compiler 3.7.11 desde `C:\Program Files\ZeroC\Ice-3.7.11\bin\slice2java.exe`. No se modificó ninguna instalación o configuración global.
+
+**Build y dependencias:** ambos POM locales fijan Java release 21 y JUnit Jupiter 5.12.2 de test. El simulador declara `com.zeroc:ice:3.7.11` como dependencia de compilación; analítica común no depende de Ice ni de infraestructura de comunicación. Se ejecutaron y terminaron `BUILD SUCCESS` los siguientes comandos de inventario, en modo offline:
+
+```text
+mvn -o -f src/simulador-ami/pom.xml org.apache.maven.plugins:maven-dependency-plugin:3.7.0:tree
+mvn -o -f src/analitica-comun/pom.xml org.apache.maven.plugins:maven-dependency-plugin:3.7.0:tree
+```
+
+Los árboles muestran Ice 3.7.11 y JUnit 5.12.2 en el simulador; analítica común contiene JUnit 5.12.2 y no Ice. El generador del POM del simulador toma `slice2java` de `PATH` y no aplica una comprobación automática de versión; la compatibilidad observada (3.7.11) coincide con el runtime del POM. Esta verificación es del entorno actual, no una protección reproducible ante otra instalación.
+
+**Slice y smoke tests existentes:** el único `.ice` está en `src/simulador-ami/src/test/slice/BootstrapSmoke.ice`; define un marcador de prueba aislado, sin operaciones R12. La generación observada se dirige a `target/generated-test-sources/slice`, no a fuentes productivas ni compartidas. Los reportes Surefire existentes de ambos módulos registran una prueba `BootstrapSmokeTest` cada uno, 0 fallos, 0 errores y 0 omitidas. Se inspeccionaron, no se volvieron a ejecutar. Los comandos de aceptación `mvn -f src/simulador-ami/pom.xml clean verify` y `mvn -f src/analitica-comun/pom.xml clean verify` constan en la evidencia histórica de T00 de `13-bootstrap.md`.
+
+**Contratos funcionales confirmados por F7/Dorfman:** nombres y responsabilidades lógicas registrados en 15: `IRecepcionDatagramas` (C1), `IIngresoReportesCampo` (C1), `IExtraccionAMI` (C2), `IClasificacionEventos` (C3), `IConsultaHistorica` (C4), `IConsultaTopologia` (C6), `ICalculoBalanceEnergetico` (C8), `IConsultaResultadosBalance` (C9) y `IAplicacionMovilCampo` (C15). R12 contiene siete elementos lógicos; el timestamp literal es `YYYY-MM-DD HH24:MI:SS`, con patrón Java `uuuu-MM-dd HH:mm:ss` y sin zona horaria fijada. R7 define balances mensuales por transformador y consolidación de circuito con ponderación energética propuesta en 05. Los reportes de campo constituyen un canal lógico distinto de la telemetría.
+
+**Pendiente de aprobación (no inferido ni implementado):** firmas, tipos/nombres Slice y formato de fecha de red; transporte/mapeo del nombre “datagramas”; unidades, catálogo/códigos, identidad y metadatos; zona horaria; gateway, proxies, endpoints, modo de invocación, ACK y retry; política y tipos concretos R7; dataset/destino. El deployment de F7 es preliminar. Los escenarios QAW son propuestas disponibles, no objetivos medidos o aprobados. Corresponde coordinar esos acuerdos con P1/P3/P4 según 14/15; P4 conserva la titularidad de las pruebas comparativas.
+
+**Límite de la evidencia:** no se creó checkout limpio ni se repitieron los builds smoke porque eso reabriría la verificación ya aprobada de T00 y el árbol actual contiene cambios documentales del usuario. Las versiones y árboles Maven sí se verificaron en la copia actual. No hay evidencia nueva de compilación/pruebas en T01.
+
+## Registro de ejecución T02 — propuesta de contratos R12/R1 (2026-11-28)
+
+**Estado:** parcial, pendiente de aprobación externa. La fuente Slice propuesta compila sintácticamente y genera bindings en aislamiento; esto no acredita acuerdo de P1/P3/P4 ni integración real. No se inició T03 ni se creó implementación productiva.
+
+**Precondición/inventario:** rama `feat/pipe`, HEAD `5ebc551` al inicio, árbol limpio. Se releen las 16 especificaciones y ejemplos propios de la versión 0.6.0. La fuente Slice nueva se colocó únicamente en `src/simulador-ami/src/test/slice/proposal/`; no se editó el POM y ningún binding generado se añadió a fuentes rastreadas.
+
+**Propuesta versionada:** P2-CONTRACT-01 v0.1 en `16-propuesta-contratos-r12-r1.md` y `R12FieldReportsV1.ice`. R12 se modela como payload de siete campos; correlación (`messageId`, `runId`, `sourceKind`, `sequenceNumber`) queda en sobre separado. Reportes de campo tienen otro payload/interfaz y no incluyen lecturas R12. Se proponen enums, unidades, zona, validaciones, recibos, ACK y política conservadora de reintentos, marcando cada decisión pendiente de los receptores. No se eligió transporte/endpoint ni el modo Ice del Deployment.
+
+**Verificaciones ejecutadas:**
+
+```text
+slice2java --version
+```
+
+Resultado: `3.7.11`. La primera generación informó que no podía crear el subdirectorio `ami` porque faltaba la carpeta raíz de salida; se creó la carpeta bajo `src/simulador-ami/target/` y se repitió:
+
+```text
+slice2java --output-dir src/simulador-ami/target/t02-slice-proposal src/simulador-ami/src/test/slice/proposal/R12FieldReportsV1.ice
+```
+
+Resultado: exit code 0, generó 18 archivos Java bajo `target/t02-slice-proposal/`. Los bindings se compilaron con `javac 21.0.4` y el runtime Ice 3.7.11 ya resuelto localmente:
+
+```text
+javac -cp C:\Users\zunig\.m2\repository\com\zeroc\ice\3.7.11\ice-3.7.11.jar -d src/simulador-ami/target/t02-slice-proposal-classes (Get-ChildItem src/simulador-ami/target/t02-slice-proposal -Recurse -Filter *.java | ForEach-Object { $_.FullName })
+```
+
+Resultado: exit code 0, sin errores. La clase generada `R12Telemetry` contiene exactamente los siete miembros Slice y la interface generada expone la operación twoway propuesta con `IngestionReceipt`. Los cinco fixtures T02 pasaron parseo JSON mediante `ConvertFrom-Json`; sus casos inválidos son semánticos (fecha imposible e ID vacío), no JSON malformado. No se ejecutaron Maven builds, smoke tests ni pruebas funcionales.
+
+**Ownership y alcance:** `src/analitica-comun/` y `scripts/datos/` no fueron modificados. No hubo cambios en POM, fuentes productivas, receptores, contratos globales, CI, configuración Git, documentación raíz, módulos P1/P3/P4 ni harness comparativo. Los archivos generados y clases compiladas están bajo `target/` del módulo propio e ignorados por Git.
+
+**Aprobación requerida:** P1 debe confirmar ruta/gateway/Deployment y ubicación/versionado del contrato común; P3/P4 deben revisar operaciones, tipos, códigos, unidades, zona, límites, deduplicación y nivel de ACK para sus receptores. P4 mantiene la propiedad del benchmark. Hasta recibir confirmación, el `.ice` no se consume en producción y T02 no se marca completa.
+
+### Ampliación T02 — validación funcional e integración local
+
+**Estado T02:** sigue parcial/pendiente de aprobación. Las pruebas viven solo bajo `src/test`; no se añadieron receptores ni funcionalidad productiva.
+
+**Automatización Maven:** el POM conserva Java release 21, Ice 3.7.11 y JUnit Jupiter 5.12.2. Jackson Databind 2.21.9 es dependencia exclusivamente de test para leer JSON. `slice2java` genera el smoke Slice y `R12FieldReportsV1.ice` durante `generate-test-sources`; Build Helper agrega la salida solo a test sources. Surefire ejecuta las unitarias; Failsafe 3.5.5 vincula `integration-test` y `verify` y descubre `IceContractIT`. Los test resources referencian los cinco fixtures de `docs/specs/persona-2/examples/`; bindings y fixtures no entran al JAR.
+
+La resolución offline `mvn -o -f src/simulador-ami/pom.xml org.apache.maven.plugins:maven-dependency-plugin:3.7.0:tree` terminó `BUILD SUCCESS`: Ice 3.7.11 figura `compile`; JUnit 5.12.2 y Jackson Databind 2.21.9 figuran `test` (con sus transitivas de test).
+
+**Prueba funcional JUnit:** `ContractFixtureValidatorTest` ejecuta 13 métodos. Valida la forma exacta del envelope y de los siete campos R12, tipos JSON, IDs/metadatos, secuencia, catálogo candidato, finitud/rangos provisionales y compatibilidad de tipo de reporte/activo. El timestamp usa expresión de forma exacta y `DateTimeFormatter` con `ResolverStyle.STRICT`. Acepta fixture normal/crítico, fecha bisiesta y límites provisionales; rechaza fecha imposible, campos faltantes/adicionales, tipos erróneos, IDs vacíos/controlados/largos, valores no finitos o negativos según regla candidata, eventos desconocidos y canales/activos inconsistentes. Los fixtures inválidos fallan por `INVALID_TIMESTAMP` y `EMPTY_OR_INVALID_ID`, respectivamente. No valida IDs huérfanos topológicos ni umbrales pendientes.
+
+**Integración Ice JUnit/Failsafe:** `IceContractIT` ejecuta seis casos con servants dobles de ambas interfaces generadas. Cada prueba crea cliente/servidor con Communicator separados y `ObjectAdapter` TCP en `127.0.0.1` con puerto dinámico (`-p 0`); los proxies se verifican vía Ice y desactivan explícitamente collocation. El servant confirma `Current.con != null`, evidencia de transporte real. Verifica serialización round-trip de R12 y metadatos, siete códigos candidatos, cuatro reportes R1 y su ruta independiente, recibos Accepted/Duplicate/Rejected/RetryableFailure, servidor detenido, timeout y cuatro envíos concurrentes controlados. Los executors se apagan en `finally`; las barreras se liberan antes de destruir adapters/Communicators.
+
+**Primera ejecución:** `mvn -f src/simulador-ami/pom.xml clean verify` llegó a `testCompile` y falló por imports ausentes de las interfaces servant generadas; se corrigieron. **Ejecución final:** el mismo comando terminó `BUILD SUCCESS` (código 0), Surefire 14/14 y Failsafe 6/6, todos con cero fallos, errores y omisiones. Reportes XML: `src/simulador-ami/target/surefire-reports/TEST-edu.icesi.smartgrid.ami.simulador.BootstrapSmokeTest.xml`, `TEST-edu.icesi.smartgrid.ami.simulador.contractproposal.ContractFixtureValidatorTest.xml`, `src/simulador-ami/target/failsafe-reports/TEST-edu.icesi.smartgrid.ami.simulador.contractproposal.IceContractIT.xml` y `failsafe-summary.xml` (`completed=6`, `errors=0`, `failures=0`, `skipped=0`).
+
+**Separación productiva:** inspección con `jar tf src/simulador-ami/target/simulador-ami-0.1.0-SNAPSHOT.jar` contó 8 entradas y cero nombres `p2contractproposalv1`, `BootstrapSmoke`, `contractproposal` o `IceContractIT`. Los 18 bindings están bajo `target/generated-test-sources/slice` y las clases de prueba en `target/test-classes`; no se incluyeron en el JAR.
+
+**Límite AT:** AT-02 tiene pruebas funcionales parciales, pero carece de validación contra topología/contrato aprobado. AT-03 cubre transporte de enums candidatos, no agenda/estado ni coherencia con umbrales. AT-23 cubre tráfico Ice real a un servidor doble en el mismo proceso JVM; no prueba proceso separado ni receptores reales. AT-24 cubre indisponibilidad/timeout y recibos, no la política aprobada de retry/deduplicación ni respuesta perdida después de efectos. Ninguno de AT-02/03/23 se declara satisfecho. No se ejecutaron pruebas de P3/P4, rendimiento ni arquitectura.
 
 ## Trazabilidad F3
-Java/Ice → P2-TECH-01 → T01–02, T12–13, T20–22 → AT-23–25; evidencia: build reproducible, contrato Slice acordado, prueba Ice real y dependencia Java compartida.
+Java/Ice → P2-TECH-01 → T01–02, T12–13, T20–22 → AT-23–25; evidencia: inventario T01, borrador Slice T02 generado/compilado localmente; aprobación de contrato, prueba Ice real y dependencia Java compartida siguen pendientes.
 
 ## Trazabilidad F4
-Creación inicial → P2-BOOT-01 → T00 → AT-26–28. Evidencia esperada: árbol propio versionable, manifests locales, versiones, smoke tests y evidencia de cero cambios ajenos. Maven es una propuesta de arranque, no una elección del usuario ni exigencia docente. La versión 0.5.0 actualiza solo la documentación; no crea el repositorio de código ni ejecuta su compilación.
+Creación inicial → P2-BOOT-01 → T00 → AT-26–28. Evidencia esperada: árbol propio versionable, manifests locales, versiones, smoke tests y evidencia de cero cambios ajenos. Maven independiente fue adoptado en T00 (no requisito docente). T02 añade una propuesta Slice aislada de test y su evidencia de generación/compilación; no altera el bootstrap ni la configuración productiva.
 
 ## Trazabilidad F6
-F6 → 14 (matriz vinculante) → T00–26 → control de rutas en cada sesión y AT-26–28. P1 entrega QAW/deployment (B03/B08 según corresponda); P3/P4 acuerdan receptores y almacenamiento (B03/B06/B07); P4 dirige protocolo comparativo (B08). Las decisiones compartidas se solicitan a sus responsables; no se modifican sus archivos. No se recibió aún el Parcial 2, contratos ni dataset.
+F6 → 14 (matriz vinculante) → T00–26 → control de rutas en cada sesión y AT-26–28. P1 entrega QAW/deployment (B03/B08 según corresponda); P3/P4 acuerdan receptores y almacenamiento (B03/B06/B07); P4 dirige protocolo comparativo (B08). Las decisiones compartidas se solicitan a sus responsables; no se modifican sus archivos. F7 resuelve el contexto funcional; no se recibieron contratos Slice aprobados ni dataset.

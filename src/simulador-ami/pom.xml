@@ -15,6 +15,7 @@
         <maven.compiler.release>21</maven.compiler.release>
         <ice.version>3.7.11</ice.version>
         <junit.version>5.12.2</junit.version>
+        <jackson.version>2.21.9</jackson.version>
         <slice2java.executable>slice2java</slice2java.executable>
     </properties>
 
@@ -30,9 +31,31 @@
             <version>${junit.version}</version>
             <scope>test</scope>
         </dependency>
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+            <version>${jackson.version}</version>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
+        <testResources>
+            <testResource>
+                <directory>${project.basedir}/src/test/resources</directory>
+            </testResource>
+            <testResource>
+                <directory>${project.basedir}/../../docs/specs/persona-2/examples</directory>
+                <targetPath>contract-proposal</targetPath>
+                <includes>
+                    <include>r12.valid.normal.json</include>
+                    <include>r12.valid.critical.json</include>
+                    <include>r12.invalid.calendar-date.json</include>
+                    <include>field-report.valid.fuse.json</include>
+                    <include>field-report.invalid.missing-terminal.json</include>
+                </includes>
+            </testResource>
+        </testResources>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
@@ -71,6 +94,7 @@
                                 <argument>--output-dir</argument>
                                 <argument>${project.build.directory}/generated-test-sources/slice</argument>
                                 <argument>${project.basedir}/src/test/slice/BootstrapSmoke.ice</argument>
+                                <argument>${project.basedir}/src/test/slice/proposal/R12FieldReportsV1.ice</argument>
                             </arguments>
                         </configuration>
                     </execution>
@@ -107,6 +131,22 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.5.5</version>
+                <configuration>
+                    <useModulePath>false</useModulePath>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <version>3.5.5</version>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>integration-test</goal>
+                            <goal>verify</goal>
+                        </goals>
+                    </execution>
+                </executions>
                 <configuration>
                     <useModulePath>false</useModulePath>
                 </configuration>

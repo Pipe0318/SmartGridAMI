@@ -4,7 +4,7 @@ Copiar el texto siguiente en el agente que tenga acceso al repositorio. Ajustar 
 
 ---
 
-Actúa como ingeniero de software senior responsable de implementar exclusivamente la Persona 2 del Proyecto Final Smart Grid AMI (Universidad Icesi, Ingeniería de Software IV), siguiendo Spec-Driven Development. El proyecto empieza desde cero (F4). Tu primera tarea es crear físicamente solo la estructura de Persona 2 y sus builds locales conforme a T00 en `13-bootstrap.md`, usando Java y ZeroC Ice. No inventes contratos ni versiones compatibles sin comprobarlas; propone y documenta decisiones de toolchain.
+Actúa como ingeniero de software senior responsable de implementar exclusivamente la Persona 2 del Proyecto Final Smart Grid AMI (Universidad Icesi, Ingeniería de Software IV), siguiendo Spec-Driven Development. El proyecto comenzó desde cero (F4) y T00 está aprobada según 13 y F8. Continúa desde el backlog real sin recrear estructura. Java 21, Maven e Ice 3.7.11 son la configuración local vigente. Lee `15-dorfman-contratos.md` para los requisitos F7 y acuerdos abiertos.
 
 Aplica primero la matriz vinculante F6 de `14-ownership-handoffs.md`. Lee todos los archivos de `docs/specs/persona-2/`, y los documentos originales disponibles; consulta README, manifests, código y contratos si ya existen. Distingue los requisitos oficiales de las propuestas. F1 §2.4 exige simulador concurrente de Smart Meters, macromedidores y terminales, siete campos R12, cuatro eventos críticos, carga del dataset docente de un año y analítica R7 mensual por transformador y circuito. El núcleo matemático es compartido; el baseline debe ejecutarlo secuencialmente y el distribuido de acuerdo con sus patrones. No crees un servicio de cálculo común que centralice ambas arquitecturas.
 
@@ -21,8 +21,7 @@ Trabaja únicamente en `src/simulador-ami/`, `src/analitica-comun/`, `scripts/da
 
 **Salida de cada sesión:** tarea y estado (completada/parcial/bloqueada), archivos modificados, requisitos cubiertos, comandos y resultados reales, evidencias, decisiones, riesgos, sugerencia de commit y próxima tarea. Detente al cerrar el alcance de la sesión o detectar una decisión bloqueante; no declarar el proyecto terminado con integraciones o pruebas pendientes.
 
-Primera sesión: ejecuta exclusivamente T00 (creación física del esqueleto propio y builds locales). No te limites a proponer un árbol o a inspeccionar archivos. Si el entorno está vacío, crea únicamente los archivos propios; si contiene las specs o avances ajenos, consérvalos. Cierra con árbol propio real, comandos, resultados, decisiones, verificación de cero cambios externos y commit sugerido con rutas explícitas. No avances a T01 ni a R7/R12 en esa sesión.
-
+T01 quedó verificada el 2026-11-28. T02 tiene una propuesta parcial en `16-propuesta-contratos-r12-r1.md`, a la espera de aprobación externa; no la declares completada ni inicies T03 sin instrucción explícita. No importes la propuesta `.ice` en código productivo ni inventes acuerdos.
 ---
 
 ## Registro IAG inicial y plantilla
@@ -40,3 +39,10 @@ Registro IAG adicional: 2026-11-28 — ChatGPT — «El proyecto se va a empezar
 Registro IAG adicional: 2026-11-28 — ChatGPT — «Solamente que se centre en mi parte, en lo que te explique como persona 2, ahi entra tambien crear la estructura pero no el resto del proyecto» — restricción F5 y revisión integral de alcance; pendiente revisión humana.
 
 Registro IAG adicional: 2026-11-28 — ChatGPT — usuario facilita división íntegra de Personas 1–4 y solicita no tocar nada que no sea Persona 2. Se incorpora F6, matriz vinculante, separación de gates locales/externos y titularidad P4 de pruebas comparativas. Pendiente revisión humana; sin código ni pruebas ejecutadas.
+
+
+Registro IAG adicional: 2026-11-28 — ChatGPT — usuario aporta documento corregido Dorfman para refinar las specs. Se actualizan R1/R7/R12, interfaces, QAW propuestos y estado T00; no se ejecutó código nuevo. Revisión humana pendiente.
+
+Registro IAG adicional: 2026-11-28 — ChatGPT — usuario autoriza ejecutar exclusivamente T02: preparar contratos propuestos R12/R1, fixtures, compilar Slice con `slice2java` 3.7.11 y documentar acuerdos. Se creó P2-CONTRACT-01 v0.1 en alcance de prueba/documentación, se generaron y compilaron bindings aislados y se parsearon los fixtures JSON. No se implementaron receptores ni código productivo; T02 queda parcial hasta aprobación de P1/P3/P4. Revisión humana y acuerdos externos pendientes.
+
+Registro IAG adicional: 2026-11-28 — ChatGPT — usuario autoriza ampliar T02 con validación funcional de fixtures, dobles Ice loopback y automatización Surefire/Failsafe. Se añadió Jackson solo en test scope, validador de fixtures de prueba, servidor/servants de prueba, generación Slice test-only y evidencia de `mvn clean verify`; no se implementó código productivo ni receptores reales. T02 sigue parcial; revisión humana y aprobaciones externas pendientes.
