@@ -45,3 +45,7 @@ Preferir herramientas de carga Java coherentes con el repositorio y wrappers de 
 
 ## Propiedad F6
 P2 prepara, valida y carga el histórico con scripts propios en destinos autorizados y esquema acordado. P3/P4 poseen persistencia operativa, migraciones, índices y acceso desde sus arquitecturas. No editar esos módulos o infraestructura ni ejecutar DDL destructivo; entregar mapeos y requisitos a responsables. La prueba de consulta de cada consumidor corresponde a su dueño.
+
+
+## Dependencias de Dorfman F7
+La jerarquía circuito → transformador → macromedidor y Smart Meters alimenta `IConsultaTopologia` (C6); históricos alimentan `IConsultaHistorica` (C4). P2 prepara archivos, validación y carga autorizada, no implementa los proveedores productivos de C4/C6. R12 confirma formato temporal de datagrama, no garantiza que el dataset docente use idéntico formato; perfilar antes de convertir y declarar zona, cadencia y semántica.

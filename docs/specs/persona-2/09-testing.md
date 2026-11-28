@@ -8,7 +8,7 @@ Unitarias para dominio/generador; contratos para serialización y adaptadores; i
 |---|---|---|
 | AT-01 | SM, macro y terminal con al menos dos envíos en vuelo contra stub retardado | Los tres tipos emiten; concurrencia >1 y <= límite; estados independientes |
 | AT-02 | Payload válido, campo faltante, fecha inválida, ID huérfano, NaN | Siete campos R12 presentes conforme contrato aprobado; inválidos rechazados explícitamente |
-| AT-03 | Inyectar cada uno de los cuatro eventos | Códigos acordados, evento en agenda y registro, coherencia de estado/lectura según política |
+| AT-03 | Inyectar cuatro eventos críticos F1, sobretensión R1 y cuatro ejemplos de reporte de campo F7 | Códigos acordados, evento en agenda y registro, coherencia de estado/lectura; reportes por contrato de campo sin lecturas ficticias |
 | AT-04 | Repetir agenda con cada destino | Cada receptor recibe y procesa conforme su contrato; sin envíos cruzados; correlación por ID |
 | AT-05 | Dos runs misma semilla/configuración y uno con otra | Misma agenda lógica y payloads en los primeros (sin orden de llegada/tiempos de pared); cambios esperados en el tercero |
 | AT-06 | Picos superiores a capacidad y cancelación | Límite de concurrencia y pendientes respetado, contabilización de no ofrecidos y cierre sin fugas |
@@ -65,7 +65,7 @@ Preferir JUnit en la versión del repo; no agregar otro framework sin coordinaci
 
 Estas pruebas son nuevas y no han sido ejecutadas. El stub no sustituye la validación de receptores reales.
 
-## Pruebas de inicialización — gate T00 (sin ejecutar)
+## Pruebas de inicialización — gate T00 (ver registro de ejecución en 13)
 | ID | Preparación y acción | Aceptación |
 |---|---|---|
 | AT-26 | Revisar el árbol y `git status` | Solo rutas propias creadas; directorios vacíos versionables mediante README o marcador; diff e inventario sin cambios ajenos, incluidos archivos nuevos; no se versionan secretos/datos masivos |
@@ -79,4 +79,10 @@ Las pruebas con receptores reales o ejecución anual dual son gates de integraci
 - Local P2: AT-01–03,05–07,09,11–17,19,26–28; AT-08,10 con fuente/destino autorizados; AT-23–24 en stub propio.
 - Coordinada: AT-04,18,20,25 y parte real de AT-23–24 (receptores, integración R7 y deduplicación son P3/P4). AT-10 incluye verificación externa de versión por P3/P4. No implementar pruebas de particiones en código ajeno; verificar resultados exportados o solicitar a P4 su evidencia.
 - Comparativa dirigida por P4: AT-21–22. P2 contribuye con capacidad local del generador, perfiles, oráculos, ejecución coordinada y análisis de exactitud. No es propietario de `tests/performance/`.
-Todos los casos permanecen sin ejecutar. Si no existen consumidores, marcar el tramo externo pendiente y conservar el estado de pruebas locales.
+AT-26–27 acreditados por T00; AT-28 parcial respecto a checkout limpio, ver 13. AT-01–25 pendientes. Si no existen consumidores, marcar el tramo externo pendiente y conservar el estado de pruebas locales.
+
+
+## Subcasos F7 (extensiones de AT existentes)
+- AT-02a: aceptar `2026-01-15 15:00:00`, rechazar día imposible y formato ISO con offset en el campo lógico R12; probar conversión reversible según zona acordada. El formato de logs no se restringe.
+- AT-03a: emisión de sobretensión y reportes de campo de los cuatro ejemplos F7, catálogo parametrizado y sin inventar medidas eléctricas; stub distingue ambos canales. AT-23 verifica mapeo Ice cuando se apruebe.
+- AT-21/22 (coordinados): QAW F7 pp. 17–19 son objetivos propuestos: 99% procesado y persistido en ≤10 s desde recepción bajo carga objetivo, detección de falla ≤15 s y recuperación ≤60 s sin pérdida de confirmados, ≥95% solicitudes mensuales en <30 s sin interrumpir telemetría. P4 mide backend y P1 confirma objetivos; P2 ofrece perfiles escalables y evidencia propia, no afirma cumplimiento. No extrapolar directamente 800.000–2.000.000 medidores a cantidad de hilos ni a una tasa sin cadencia.

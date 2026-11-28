@@ -1,12 +1,12 @@
 # Backlog de implementación (SDD)
 
-T00 está **completada** con evidencia en `13-bootstrap.md`; T01–T26 siguen sin ejecutar. Bxx son bloqueos/decisiones de `10-pendientes-trazabilidad.md`; AT-xx remite a `09-testing.md`. Los comandos concretos se añaden tras confirmar versiones Java/Ice y build.
+T00 y T01 están **completadas** con evidencia en `13-bootstrap.md` y `10-pendientes-trazabilidad.md`, respectivamente; T02–T26 siguen sin ejecutar. Bxx son bloqueos/decisiones de `10-pendientes-trazabilidad.md`; AT-xx remite a `09-testing.md`. T01 verificó el inventario, toolchain, dependencias y estado de ramas. No se repitió el build ni los smoke tests de T00.
 
 | Estado | ID | Tarea y entregable verificable | Depende de | Aceptación |
 |---|---|---|---|---|
 | [x] | T00 | Crear solo las tres rutas propias desde cero, configurar builds locales y toolchain, ejecutar smoke tests y registrar evidencia | Ninguna tarea previa; decisiones de B01 dentro de T00 | AT-26–28, gate obligatorio |
-| [ ] | T01 | Verificar inventario recién creado y documentar JDK/Ice, Slice, generación, build, test, ramas y ownership | T00 | Inventario y comandos reales |
-| [ ] | T02 | Acordar con P3/P4 y consultar P1: Slice/R12, terminales, metadatos, proxies, modo de invocación/ACK y escenarios (sin editar contratos globales) | T00,T01,B02–B03 | Contrato versionado y fixtures aprobados |
+| [x] | T01 | Verificar inventario y documentar JDK/Ice, Slice, generación, build, test, ramas y ownership | T00 | Inventario y comandos reales; limitaciones registradas en 10 |
+| [ ] | T02 | Acordar con P3/P4 y consultar P1: mapear R12 literal a Slice, IRecepcionDatagramas e IIngresoReportesCampo, códigos R1/F1, zona, metadatos, proxies y ACK (sin editar contratos globales) | T00,T01,B02–B03 | Contrato versionado y fixtures aprobados |
 | [ ] | T03 | Acordar semántica R7, zona, calidad, umbrales y precisión | T00,T01,B02,B04,B05 | Política versionada |
 | [ ] | T04 | Crear dominio R7 y fixtures independientes de transporte | T01; T03 provisional | AT-14–16 |
 | [ ] | T05 | Implementar cálculo puro por transformador; validar entradas | T04 | AT-14–15 |
@@ -33,7 +33,7 @@ T00 está **completada** con evidencia en `13-bootstrap.md`; T01–T26 siguen si
 | [ ] | T26 | Actualizar README propios, instrucciones reales, evidencias e IAG; entregar aportes a P1/P4 | T24,T25 o bloqueos externos registrados | DoD 01 |
 
 ## Secuencia inicial cuando faltan documentos
-Primero ejecutar exclusivamente T00 y verificar su gate; todas las tareas T01–26 dependen de T00, incluso si la tabla no repite esa dependencia transitiva. Después se permiten T01, T04–07 (política provisional explícita), T09–14 (stub y modelo provisional, sin afirmar R12 definitivo). T15 requiere acceso docente, T08 definitivo requiere semántica real, T17 requiere destino acordado, T20–23 requieren integración. Implementar interfaces sustituibles y tests de unidades sin inventar archivos de entrada. Si un requisito se bloquea, registrar motivo y continuar con tareas independientes.
+T00 y T01 aprobadas; no repetir bootstrap ni inventario. Todas las tareas T02–26 dependen de T00/T01, incluso si la tabla no repite esa dependencia transitiva. Las tareas posteriores requieren selección explícita; T02–03 deben resolver primero contratos y política. T15 requiere acceso docente, T08 definitivo requiere semántica real, T17 requiere destino acordado, T20–23 requieren integración. Implementar interfaces sustituibles y tests de unidades sin inventar archivos de entrada. Si un requisito se bloquea, registrar motivo y continuar con tareas independientes.
 
 ## Plantilla de cierre por tarea
 ```text

@@ -28,7 +28,7 @@ No incluye implementar ingesta productiva, dashboard COD, broker, almacenamiento
 ## Escenarios de aceptación (Given / When / Then)
 
 ### S1 — Telemetría simultánea
-Dada una topología válida con los tres tipos de dispositivo y una configuración reproducible, cuando el simulador inicia, entonces genera mensajes concurrentemente con identificadores válidos, timestamps y payload R12; el receptor de prueba observa múltiples envíos en vuelo y la ejecución se detiene según duración/cantidad configurada sin fugas de recursos.
+Dada una topología válida con los tres tipos de dispositivo y una configuración reproducible, cuando el simulador inicia, entonces genera mensajes concurrentemente con identificadores válidos; medidores emiten payload R12 y terminales emiten reportes de campo diferenciados; el receptor de prueba observa múltiples envíos en vuelo y la ejecución se detiene según duración/cantidad configurada sin fugas de recursos.
 
 ### S2 — Alarma crítica
 Dada una configuración con un escenario Last Gasp (o cada una de las otras tres alarmas), cuando llega el punto de disparo, entonces el simulador emite el código acordado y registra el intento y resultado; no simula entrega garantizada si solo recibió un ACK de transporte. Si la entrega definitiva no es observable, se informa como tal.
@@ -52,10 +52,16 @@ Dado el mismo histórico y configuración R7, cuando el monolito ejecuta secuenc
 No demostrar todavía hurto físico real, definir códigos oficiales ausentes, generar el año docente ficticiamente ni afirmar superioridad del distribuido sin resultados experimentales. No convertir el simulador en un sustituto del broker o la ingesta productiva.
 
 ## Restricción tecnológica (F3)
-P2-TECH-01: implementar simulador y núcleo R7 en Java; integrar las comunicaciones Ice según los contratos Slice y deployment acordados. Aceptación: AT-23–25. La biblioteca R7 no importa Ice. La elección de versiones, mecanismo de build y modo de invocación se documenta en T01–02. Ver `12-java-ice.md`.
+P2-TECH-01: implementar simulador y núcleo R7 en Java; integrar las comunicaciones Ice según los contratos Slice y deployment acordados. Aceptación: AT-23–25. La biblioteca R7 no importa Ice. Java 21, Maven e Ice 3.7.11 ya están fijados localmente en T00; T01 verifica inventario y T02 acuerda modo de invocación. Ver `12-java-ice.md`.
 
 ## Requisito previo de inicialización (F4)
 P2-BOOT-01: crear exclusivamente la estructura local de `src/simulador-ami/`, `src/analitica-comun/` y `scripts/datos/`, con builds Java propios y preparación Ice en el simulador. No crear directorios ni archivos ajenos, contratos comunes o manifests raíz. Antes de iniciar el desarrollo funcional se debe comprobar el build inicial y las pruebas smoke de los módulos propios. Aceptación: AT-26–28; tarea T00; detalle en `13-bootstrap.md`.
 
 ## No objetivos adicionales F6
 No implementar CUC, Deployment, drivers/QAW, documentación global, receptores, persistencia operativa, dashboard, notificaciones, colas/broker/workers, contenedores ni harness comparativo. P2 puede realizar tests de su emisor y biblioteca, validar salidas exportadas y participar en experimentos dirigidos por P4. Ver 14.
+
+
+## Refinamiento F7 (Dorfman corregido)
+- P2-SIM: R12 literal requiere timestamp `YYYY-MM-DD HH24:MI:SS` (Java `uuuu-MM-dd HH:mm:ss` estricto); el dominio puede usar Instant, pero el contrato lógico externo conserva la forma literal. Zona pendiente. No confundir con ISO 8601 del registro experimental.
+- R1: medidores/macromedidores generan también sobretensión; los terminales generan reportes de eventos parametrizados (fusible primario fundido, aceite dieléctrico degradado, acometida adulterada y transformador sobrecargado, ejemplos de F7). P2 no clasifica ni prioriza operativamente eventos (C3), ni implementa C15.
+- R7: C8 es responsable funcional; P2 implementa exclusivamente su núcleo común. C4/C6 aportan histórico/topología y C9 consulta resultados en las arquitecturas externas. Ver 15 para interfaces y QAW.
