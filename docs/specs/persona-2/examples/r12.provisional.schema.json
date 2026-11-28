@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "R12 payload ilustrativo — no oficial",
+  "description": "Propuesta JSON para telemetría de medidores; unidades, códigos, representación y semántica de terminales deben aprobarse antes de convertirlo en contrato definitivo. No define transporte ni metadatos de correlación.",
+  "type": "object",
+  "required": ["meter_id", "transformer_id", "timestamp", "voltage_rms", "active_power", "cumulative_kwh", "event_code"],
+  "properties": {
+    "meter_id": {"type": "string", "minLength": 1},
+    "transformer_id": {"type": "string", "minLength": 1},
+    "timestamp": {"type": "string", "format": "date-time"},
+    "voltage_rms": {"type": "number", "minimum": 0},
+    "active_power": {"type": "number", "description": "kW propuesto; signo pendiente"},
+    "cumulative_kwh": {"type": "number", "minimum": 0},
+    "event_code": {"type": "string", "enum": ["NORMAL", "VOLTAGE_DROP", "OVERLOAD", "LAST_GASP", "TAMPER"]}
+  },
+  "additionalProperties": false,
+  "examples": [{"meter_id":"SM-001","transformer_id":"T-001","timestamp":"2026-01-15T15:00:00Z","voltage_rms":120.0,"active_power":1.2,"cumulative_kwh":135.4,"event_code":"NORMAL"}]
+}

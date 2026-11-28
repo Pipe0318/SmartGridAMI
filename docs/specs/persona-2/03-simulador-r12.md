@@ -1,0 +1,71 @@
+# Especificación del simulador concurrente y R12
+
+**Fuente:** F1 p. 2 §2.4.3. Nombres serializados, unidades no explícitas, códigos y modo de transporte Ice están pendientes de R12 completo y acuerdos de integración.
+
+## Componentes lógicos propuestos
+- `TopologyProvider`: carga topología normalizada y valida asociaciones.
+- `DeviceState`: identidad, tipo, último instante simulado y energía acumulada propia.
+- `TelemetryGenerator`: produce lecturas coherentes por dispositivo con semilla derivada estable.
+- `EventScheduler`: planifica eventos y ráfagas independientemente del orden de ejecución de threads.
+- `SimulationRunner`: planifica tareas concurrentes con límite, administra reloj, pacing, contrapresión, cancelación y cierre.
+- `TransportAdapter`: envía el mensaje al destino acordado y devuelve estado de intento; adaptador Java/Ice; JSON de ejemplo no implica HTTP ni serialización JSON en red.
+- `RunRecorder`: registra manifiesto, identidad lógica, tiempos y resultado de cada mensaje de forma acotada.
+
+## Contrato lógico de R12
+
+| Campo citado en F1 | Representación propuesta | Validación / pendiente |
+|---|---|---|
+| meter id | `meter_id` string no vacío | ID estable, existe en inventario de dispositivos según tipo |
+| transformer id | `transformer_id` string no vacío | Asociación topológica válida; semántica terminal pendiente |
+| timestamp | `timestamp` ISO 8601 con offset | Reloj simulado; normalización a UTC para intercambio propuesta |
+| voltage rms | `voltage_rms` número finito | V propuesta, no negativo |
+| active power | `active_power` número finito | kW propuesta; signo/importación/exportación pendiente |
+| cumulative kwh | `cumulative_kwh` número finito | kWh acumulados; no decreciente en operación normal |
+| event code | `event_code` | Enum y representación exacta pendientes |
+
+No imponer campos extra obligatorios. `device_type`, `message_id`, `run_id`, `sequence` y timestamps de medición experimental son **metadatos propuestos** para correlación y deduplicación, en envoltura o transporte solo si los consumidores lo aprueban. Si no se aceptan, acordar una identidad inequívoca por canal, no deduplicar por timestamp únicamente. El esquema de `examples/` es un fixture lógico JSON para pruebas, no el contrato Slice ni el formato binario de Ice.
+
+Ejemplo ilustrativo (valores sintéticos; `NORMAL` no es código oficial):
+```json
+{"meter_id":"SM-001","transformer_id":"T-001","timestamp":"2026-01-15T15:00:00Z","voltage_rms":120.0,"active_power":1.2,"cumulative_kwh":135.4,"event_code":"NORMAL"}
+```
+
+### Tipos de dispositivo
+| Tipo | Responsabilidad simulada | Decisión a confirmar |
+|---|---|---|
+| SMART_METER | Lecturas de cliente asociado a transformador | Rangos y perfil de potencia |
+| MACROMETER | Energía de entrada del transformador | Identidad, coherencia con carga y pérdidas |
+| FIELD_TERMINAL | Reportes de cuadrilla concurrentes | Significado de campos eléctricos y códigos propios en R12; no inventar ceros o lecturas para reportes sin medición |
+
+### Eventos críticos
+| Nombre lógico propuesto | Comportamiento del escenario | Prueba |
+|---|---|---|
+| VOLTAGE_DROP | Lectura por debajo de umbral configurable acordado | Código y valor consistentes |
+| OVERLOAD | Superar umbral de potencia/carga aplicable | Código y lectura coherentes |
+| LAST_GASP | Emitir señal de pérdida de suministro; detener lecturas normales hasta recuperación configurada | Evento emitido y estado de dispositivo |
+| TAMPER | Evento sintético de manipulación/fraude | Código y correlación visibles |
+
+No fijar voltaje nominal ni límites de sobrecarga como requisito oficial; separar valores de fixture y parámetros de topología. La lista y estados de recuperación se revisan con el contrato R12 del Parcial 2. El evento TAMPER es una alarma simulada; no equivale a demostrar hurto por R7.
+
+## Generación y concurrencia
+1. Validar configuración y topología, asignar estados independientes a cada dispositivo.
+2. Crear agenda determinista (tiempos lógicos, semilla por dispositivo/escenario y ordinal). Puede persistirse en streaming o bloques para replay.
+3. Planificar envíos con ScheduledExecutorService para agenda y ExecutorService acotado o invocaciones Ice asíncronas con límite explícito, según contrato, sin un hilo obligatorio por medidor; límite de in-flight y de pendientes explícito.
+4. Calcular energía acumulada usando el modelo acordado. Para un perfil de potencia constante durante un intervalo, incremento `P_kW * duración_h`; usar reloj simulado, no tiempo de respuesta del receptor. No compartir un contador entre medidores. Macro coherente con suma y pérdida simulada si el escenario así lo define.
+5. Aplicar evento, construir/validar payload y enviar por adaptador. Serializar cambios de estado por dispositivo; no exigir orden global de llegada.
+6. Registrar ofrecidos, intentos, confirmaciones y errores; manejar timeout, límite de cola, cierre y cancelación. Sin bucles de retry infinitos.
+
+## Configuración propuesta (Java; formato según repo)
+`target`, `topology_path`, `seed`, `start_timestamp`, `duration_seconds` o `message_limit`, `device_counts`, `rate_per_second`, `burst_schedule`, `max_in_flight`, `max_pending`, `timeout_ms`, `event_schedule`, `retry_policy`, `output_dir`. Validar positivos y consistencia, establecer precedencia entre duración y cantidad. Perfiles propuestos: smoke, steady, burst, critical, failure. Las tasas y poblaciones concretas del benchmark se aprueban con QAW y capacidad disponible.
+
+## Reintentos y comparabilidad
+La política de transporte se acuerda con ambos receptores. En pruebas de carga base, mantener misma semántica de oferta; registrar limitación/contrapresión en vez de reemplazar mensajes perdidos. Si se activa retry, preservar identidad lógica, contabilizar intentos por separado y registrar su configuración. El simulador no implementa outbox/inbox del backend ni declara entrega garantizada por publicar en una cola.
+
+## Salida experimental
+Manifiesto de run, digest de agenda/contenido lógico (sin timestamps de pared), IDs ofrecidos, timestamps monotónicos locales para latencia de envío, estado de transporte y resumen de intentos. Registro de recepción/procesamiento definitivo proviene del consumidor. Los mensajes no ofrecidos por saturación del generador se reportan aparte; no se atribuyen al receptor. Evitar que logging sea cuello de botella y medir capacidad del generador contra stub antes del benchmark.
+
+## Adaptador Ice
+Separar el modelo de dominio Java de las clases generadas a partir de Slice. Mapear campos y unidades explícitamente, reutilizar Communicator y proxies configurados, distinguir finalización local de confirmación remota. Ver 12 para modos twoway y datagram, límites de concurrencia y cierre.
+
+## Propiedad F6
+Los perfiles de carga y medición local del generador son propios. P4 implementa y dirige el harness comparativo, colas/broker/workers y entrega confiable; P3/P4 implementan recepción, persistencia y notificaciones de sus servicios. P2 no crea esos componentes. Aportar logs y agenda al equipo.
