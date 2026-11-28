@@ -5,6 +5,11 @@ El operador de pruebas configura el generador y selecciona el destino. Los Smart
 
 No incluye implementar ingesta productiva, dashboard COD, broker, almacenamiento de producción ni orquestador de analítica distribuida de los compañeros. Sí incluye acordar sus interfaces y probar la integración desde el lado emisor/biblioteca/datos. F5 prohíbe crear o modificar cualquier módulo ajeno, incluso su estructura.
 
+## Contexto de escala y topología (F9, enunciado original)
+El COD contextualiza cerca de 800.000 Smart Meters, crecimiento proyectado a 2.000.000, cerca de 120 circuitos y miles de transformadores. La transmisión periódica indicada es cada 30 o 60 segundos; también se reportan 15–25 millones de datagramas por día. Estas cifras describen el sistema objetivo y no son el tamaño obligatorio ni el resultado de capacidad del prototipo. La incompatibilidad aritmética aparente se analiza en 03/10 y no recibe explicación inventada.
+
+La figura 1 muestra una subestación/alimentador 34.5/13.2 kV → circuitos MT-01 norte y MT-02 sur a 13.2 kV → transformadores T-101/T-102 y T-201/T-202, cada uno con macromedidor M1–M4 → SM-01…SM-08. Sus etiquetas ilustran perfiles residencial, comercial e industrial; no fijan la distribución de usuarios, curvas de carga o consumo del sistema real. Los nombres y cantidades de la figura son ilustrativos.
+
 ## Requisitos trazables
 
 | ID | Especificación | Origen | Aceptación principal |
@@ -13,7 +18,8 @@ No incluye implementar ingesta productiva, dashboard COD, broker, almacenamiento
 | P2-SIM-02 | Emitir R12 con los siete campos requeridos | F1 §2.4.3 | AT-02 |
 | P2-SIM-03 | Provocar caída de tensión, sobrecarga, Last Gasp y fraude/tamper | F1 §2.4.3 | AT-03 |
 | P2-SIM-04 | Seleccionar destino monolito o distribuido | F1 §2.4.3 | AT-04 |
-| P2-SIM-05 | Configurar población, intensidad, semilla, duración, ráfagas y cierre | Propuesta de reproducibilidad, F1 §2.4.6 | AT-05–07 |
+| P2-SIM-05 | Configurar población, intensidad, intervalo periódico, semilla, duración, ráfagas y cierre; escenarios source-aligned incluyen 30/60 s | F9 p. 1; reproducibilidad F1 §2.4.6 | AT-05–07 |
+| P2-SIM-06 | Permitir tipos de perfil residencial, comercial e industrial sin fijar curvas o proporciones no provistas | F9 p. 2, figura 1 | AT-05 |
 | P2-DAT-01 | Inspeccionar dataset docente de un año y topología CSV | F1 §2.4.4 | AT-08 |
 | P2-DAT-02 | Cargar o habilitar consulta del mismo dataset lógico para ambas arquitecturas | F1 §2.4.4 | AT-09–10 |
 | P2-DAT-03 | Registrar calidad, rechazos, cobertura y versiones; repetir carga sin duplicados | Propuesta | AT-10–11 |
@@ -24,6 +30,17 @@ No incluye implementar ingesta productiva, dashboard COD, broker, almacenamiento
 | P2-ANA-05 | Compartir cálculo independiente de la ejecución | F2 | AT-18 |
 | P2-VAL-01 | Validar con fixtures y datos conocidos; reconciliar resultados entre consumidores | F2 y F1 §2.4.6 | AT-19–20 |
 | P2-VAL-02 | Entregar escenarios, manifiestos, métricas del emisor y oráculos para que P4 compare carga y analítica | F1 §2.4.6 | AT-21–22 |
+
+## Trazabilidad directa con el enunciado original (F9)
+| Requisito | Evidencia original | Aporte Persona 2 | Frontera |
+|---|---|---|---|
+| R1 | p. 2: eventos eléctricos de medidores/transformadores y reportes de cuadrilla previamente parametrizados | Simular envío de eventos y reportes R1 separados; mantener candidatos de catálogo | Categoría/prioridad operativa y UI real son C3/C15 o responsabilidad asignada; los códigos exactos no se dan |
+| R7 | p. 3: balance y porcentaje mensual de todos los transformadores/circuitos usando datagramas históricos | Núcleo común R7, energía normalizada, balances y oráculos | Acceso histórico/topología C4/C6 y ejecución secuencial/distribuida son de P3/P4 |
+| R12 | p. 3: siete elementos de extracción enumerados literalmente | Contrato emisor/fixture separado de metadatos de correlación | F9 no establece tipos de red, unidades completas, catálogo ni zona |
+| R11 | p. 3: actualización analítica ante crecimiento de datos/fuentes, disponibilidad y fidelidad operativa | Reproducibilidad, versiones, registros de cobertura/calidad y perfiles configurables | No prueba disponibilidad ni capacidad del backend; incluye sensores de subestación no asignados expresamente a P2 |
+| R13 | p. 3: escalabilidad horizontal del procesamiento continuo | Perfiles de carga configurables y oráculos de exactitud para colaboración | Arquitectura, ejecución horizontal y pruebas comparativas pertenecen a P4; P2 no implementa ese backend/harness |
+
+R11/R13 describen requisitos del sistema completo. La escala conceptual no cambia automáticamente la escala de un experimento ni acredita AT-21/22.
 
 ## Escenarios de aceptación (Given / When / Then)
 

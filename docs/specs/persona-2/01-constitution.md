@@ -2,7 +2,7 @@
 
 ## Principios no negociables
 
-1. **Fidelidad al enunciado.** F1 §2.4 exige tres tipos de dispositivos concurrentes, siete campos R12, cuatro familias de eventos críticos, dataset anual, balances mensuales de transformadores y circuitos, clasificación automática y comparación entre arquitecturas.
+1. **Fidelidad al enunciado.** F1/F9 confirma la operación contextual de aproximadamente 800.000 Smart Meters, proyección de 2.000.000, cerca de 120 circuitos, miles de transformadores, telemetría periódica cada 30 o 60 segundos, y R1/R7/R11/R12/R13. Estas son magnitudes del sistema objetivo, no valores por defecto ni capacidad demostrada del prototipo. El enunciado también indica 15–25 millones de datagramas diarios; la coherencia de esa cifra con la frecuencia y población queda pendiente, sin explicación asumida.
 2. **Separación arquitectónica.** El núcleo R7 contiene cálculo puro, sin acceso a red, base de datos, colas, workers ni dependencias de framework. El monolito lo ejecuta secuencialmente en un único proceso/nodo; la arquitectura distribuida decide partición, despacho, ejecución y consolidación conforme a su diseño. No crear un servicio central obligatorio de cálculo compartido.
 3. **Propiedad.** Cambios propios en `src/simulador-ami/`, `src/analitica-comun/`, `scripts/datos/` y estas specs. No crear, modificar ni eliminar archivos fuera de esas rutas, incluso durante T00. Solo lectura de archivos externos para compatibilidad; solicitar a sus propietarios cualquier cambio común, sin ejecutarlo.
 4. **Corrección antes de velocidad.** No sumar contadores acumulados, promediar porcentajes de pérdidas ni convertir faltantes en cero. No tratar residuales como evidencia concluyente de fraude. Toda unidad, ventana temporal, regla de calidad y tolerancia es explícita.
@@ -15,6 +15,9 @@
 
 ## Gestión de cambios
 Proponer cambio → identificar requisito y consumidor afectado → actualizar contrato y pruebas → aprobación del responsable → implementar → registrar evidencia. Toda regla provisional debe estar identificada y parametrizada cuando sea útil, no enterrada en constantes silenciosas.
+
+## Contexto F9: escala y topología
+Los números 800.000/2.000.000, 120 circuitos, miles de transformadores y la frecuencia de 30/60 segundos describen el sistema de la ciudad. Las tasas, población y duración del prototipo permanecen configurables y deben elegirse según recursos y escenarios experimentales; no se infieren hilos por medidor ni un objetivo de capacidad. La figura 1 es un ejemplo jerárquico de dos circuitos, cuatro transformadores con macromedidor y ocho Smart Meters, no el inventario real completo. La diferencia entre el tráfico teórico periódico y 15–25 millones diarios se registra en 02/03/10 para consulta, sin resolverla por conjetura.
 
 ## Definition of Done
 - Código y tests dentro del alcance, compilación/lint/pruebas según stack real.

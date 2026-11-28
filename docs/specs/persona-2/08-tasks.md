@@ -1,14 +1,14 @@
 # Backlog de implementación (SDD)
 
-T00 y T01 están **completadas**; T02 tiene una propuesta técnica versionada y validada localmente, pero permanece **parcial / pendiente de aprobación externa**. T03–T26 no se han ejecutado. La evidencia de T00/T01/T02 está en `13-bootstrap.md` y `10-pendientes-trazabilidad.md`. Bxx remite a decisiones de 10; AT-xx a `09-testing.md`. T02 no introduce integración productiva ni receptor.
+T00 está **aprobada** y T01 **completada**. T02 cuenta con contrato/propuesta técnicamente validada, 20 pruebas exitosas y sigue **parcial / pendiente de aprobación externa**. El trabajo local de T03 finalizó con política P2-R7-POLICY-01 v0.1, pero su estado permanece **parcial / pendiente de decisiones externas**. T04 está **parcial**: dominio R7 y fixtures sintéticos implementados; AT-14–16 solo cubren representación/invariantes, no el cálculo matemático reservado para T05/T06. T05–T26 no se han ejecutado. SDD v0.7.0 incorpora F9. La evidencia está en `13-bootstrap.md` y `10-pendientes-trazabilidad.md`. Bxx remite a decisiones de 10; AT-xx a `09-testing.md`. T02 no introduce integración productiva ni receptor.
 
 | Estado | ID | Tarea y entregable verificable | Depende de | Aceptación |
 |---|---|---|---|---|
 | [x] | T00 | Crear solo las tres rutas propias desde cero, configurar builds locales y toolchain, ejecutar smoke tests y registrar evidencia | Ninguna tarea previa; decisiones de B01 dentro de T00 | AT-26–28, gate obligatorio |
 | [x] | T01 | Verificar inventario y documentar JDK/Ice, Slice, generación, build, test, ramas y ownership | T00 | Inventario y comandos reales; limitaciones registradas en 10 |
 | [~] | T02 | Proponer y acordar con P3/P4, consultar P1: mapear R12 literal a Slice, IRecepcionDatagramas e IIngresoReportesCampo, códigos R1/F1, zona, metadatos, proxies y ACK (sin editar contratos globales) | T00,T01,B02–B03 | Borrador versionado y validado; aprobación externa y fixtures contractuales aprobados aún pendientes |
-| [ ] | T03 | Acordar semántica R7, zona, calidad, umbrales y precisión | T00,T01,B02,B04,B05 | Política versionada |
-| [ ] | T04 | Crear dominio R7 y fixtures independientes de transporte | T01; T03 provisional | AT-14–16 |
+| [~] | T03 | Definir y versionar la política matemática/técnica R7 P2-R7-POLICY-01 v0.1; independiente del transporte Ice de T02 | T00,T01; B04/B05 para aprobación y semántica definitiva del dataset/clasificación | Política, contrato Java propuesto y oráculos sintéticos; parcial mientras falten confirmaciones externas |
+| [~] | T04 | Crear dominio R7 y fixtures independientes de transporte; algoritmos fuera de alcance | T01; T03 provisional | AT-14–16: modelos, invariantes y fixtures representables; resultados matemáticos siguen pendientes de T05/T06 |
 | [ ] | T05 | Implementar cálculo puro por transformador; validar entradas | T04 | AT-14–15 |
 | [ ] | T06 | Implementar agregación de circuito con flags y cobertura | T05 | AT-16 |
 | [ ] | T07 | Implementar rachas de criticidad y pruebas de meses no evaluables | T06 | AT-17 |
@@ -33,7 +33,7 @@ T00 y T01 están **completadas**; T02 tiene una propuesta técnica versionada y 
 | [ ] | T26 | Actualizar README propios, instrucciones reales, evidencias e IAG; entregar aportes a P1/P4 | T24,T25 o bloqueos externos registrados | DoD 01 |
 
 ## Secuencia inicial cuando faltan documentos
-T00 y T01 aprobadas; no repetir bootstrap ni inventario. Todas las tareas T02–26 dependen de T00/T01, incluso si la tabla no repite esa dependencia transitiva. Las tareas posteriores requieren selección explícita; T02–03 deben resolver primero contratos y política. T15 requiere acceso docente, T08 definitivo requiere semántica real, T17 requiere destino acordado, T20–23 requieren integración. Implementar interfaces sustituibles y tests de unidades sin inventar archivos de entrada. Si un requisito se bloquea, registrar motivo y continuar con tareas independientes.
+T00 y T01 aprobadas; no repetir bootstrap ni inventario. Todas las tareas T02–26 dependen de T00/T01, incluso si la tabla no repite esa dependencia transitiva. T02 (transporte/contratos de telemetría) y T03 (política matemática R7) son tracks independientes; la aprobación de T02 no bloqueó el cálculo local puro. T04 produjo el dominio y fixtures sintéticos con T03 v0.1 provisional; no eligió formato docente ni parámetros críticos oficiales y sigue parcial hasta implementar/verificar cálculos en T05/T06. T15 requiere acceso docente, T08 definitivo requiere semántica real, T17 requiere destino acordado, T20–23 requieren integración. Implementar interfaces sustituibles y pruebas de unidades sin inventar archivos de entrada. Si un requisito se bloquea, registrar motivo y continuar con tareas independientes.
 
 ## Plantilla de cierre por tarea
 ```text

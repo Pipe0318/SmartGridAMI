@@ -5,13 +5,14 @@
 | ID | Insumo / decisión | Impacto | Prioridad |
 |---|---|---|---|
 | B01 | Acuerdo de estructura exclusivamente propia, JDK/Ice, toolchain Slice, build y ramas; no existe repo implementado (F4) | Resuelto en T00; decisiones, rama conservada y comandos registrados en `13-bootstrap.md` | Cerrado para T00 |
-| B02 | R7/R12/R1 literales obtenidos en F7; confirmar códigos/unidades, zona y formato de reportes | Esquema, eventos, semántica R7 | Propuesta T02 v0.1 preparada y generada localmente; bloqueante para aprobación del contrato |
+| B02 | R1/R7/R12 literales en F9 y refinamientos F7; confirmar códigos estandarizados, unidades, zona y reportes | Esquema, eventos, semántica R7 | T02 propuesta validada localmente con 20 pruebas exitosas; firma/catálogo/acuerdos de receptores pendientes |
 | B03 | Deployment corregido/refinado y contratos de ingesta monolito/distribuido (Slice, proxies, modos Ice, transporte, puertos, formato, ACK) | Adaptadores y medición de entrega | Bloqueante para integración real |
-| B04 | Inventario/muestra representativa del histórico y topología CSV, diccionario, cadencia, año/zona, acumulado vs intervalo y resets | Parser, normalización, exactitud y carga real | Bloqueante para histórico definitivo |
-| B05 | Umbral de pérdidas, persistencia temporal, política de faltantes, precisión, definición de circuito y posible macro de cabecera | Clasificación y calidad R7 | Bloqueante para política final |
+| B04 | Recibir e inventariar CSV estructurados de topología y datagramas del año piloto; obtener diccionario, cadencia histórica, unidades, zona, acumulado vs intervalo y resets | Parser, normalización, exactitud y carga real | F9 confirma formato CSV estructurado para verificación/prototipado; los archivos reales, esquema y semántica aún no están en el workspace |
+| B05 | Umbral de pérdidas, persistencia temporal, política de faltantes, precisión, definición de circuito y posible macro de cabecera | Clasificación y calidad R7 | P2-R7-POLICY-01 v0.1 en 17 propone reglas; parámetros productivos y aprobación siguen pendientes |
 | B06 | Motores/esquemas y credenciales mediante canal autorizado, ubicación del dataset, reglas de acceso | Carga y consulta de ambas arquitecturas | Bloqueante para carga real |
 | B07 | Patrones de procesamiento analítico acordados, interfaz de invocación y particionado | Ejecución dual y evidencia de fidelidad | Bloqueante para integración analítica |
 | B08 | Tres QAW propuestos disponibles F7 pp. 17–19; confirmar versión final, límites de hardware/red y protocolo P4 | Niveles y objetivos de carga, mediciones comparables | Bloqueante para benchmark definitivo |
+| B09 | Aclarar alcance y significado de frecuencia 30/60 s, población conceptual y 15–25 millones de datagramas/día | Oferta simulada, interpretación de carga y QAW | Inconsistencia aritmética documentada en 03; explicación y alcance pendientes de P1/docentes/P4, sin hipótesis adoptada |
 
 No hace falta enviar todo el dataset anual para diseñar el parser: inicialmente bastan cabeceras, diccionario, árbol de archivos y muestras de cada formato, incluyendo límites de mes, duplicados/reset si existen. No compartir credenciales en chat ni exportar información innecesaria. Para la validación anual sí se necesita acceso autorizado al dataset real.
 
@@ -35,6 +36,26 @@ No hace falta enviar todo el dataset anual para diseñar el parser: inicialmente
 | p. 3 §3 criterio 4 (35%) | 01,09 | T20–26 | pruebas propias y aportes a experimentos de P4; evidencia real |
 | p. 4 §4 código/README y demostración en vivo | 00,07,09 | T26 | instrucciones propias reproducibles y participación en demo |
 | p. 4 §4 Anexo IAG Nivel 3 | 01,11 | T26 | registro real de prompts y revisión |
+
+## Trazabilidad directa del enunciado original F9
+| F9 | Evidencia textual | Especificaciones/tareas P2 | Límite |
+|---|---|---|---|
+| R1, p. 2 | Eventos de medidores/transformadores; reportes de campo preconfigurados | 02,03,15; T02/T09–14; AT-03 | P2 modela/emite; no implementa C3/C15 ni inventa códigos/categorías/prioridades |
+| R7, p. 3 | Balance y porcentaje mensuales de transformadores/circuitos con datos históricos | 02,05,17; T03–08; AT-12–20 | T03 conserva propuesta parcial; no hay datos ni resultados Java R7 |
+| R12, p. 3 | Siete elementos de extracción | 02,03,16; T02/T09–14; AT-02/23 | Coincide con los siete campos de P2-CONTRACT-01; tipos/unidades/códigos concretos siguen pendientes |
+| R11, p. 3 | Análisis actualizado frente a crecimiento de volumen y fuentes; disponibilidad/fidelidad | 02,03,09; T12–14/T24–25; AT-21/22 | Requisito de sistema completo, no prueba de disponibilidad P2; sensores de subestación no asignados expresamente a P2 |
+| R13, p. 3 | Escalabilidad horizontal del procesamiento continuo | 02,09,14; T24–25; AT-21/22 | Implementación/harness horizontal de P4; P2 entrega perfiles y participa en evaluación |
+
+## Actualización de compatibilidad F9 — SDD v0.7.0
+El enunciado se leyó completo (5 páginas) y se inspeccionó visualmente la figura 1. La jerarquía de la figura respalda la relación circuito→transformador→macromedidor/Smart Meters; las etiquetas de los ocho medidores ilustran perfiles residenciales, comerciales e industriales, sin definir proporciones ni curvas reales. La nota al pie confirma CSV estructurados tanto para listados topológicos como para los registros anuales de datagramas. Ningún archivo CSV docente fue recibido en esta carpeta; layout/columnas/cadencia histórica continúan como B04.
+
+**T02:** R12 literal del PDF contiene los mismos siete elementos que el contrato Slice propuesto. F9 también menciona sensores que registran corriente, potencia reactiva, factor de potencia y tamper; no queda claro que todos sean miembros del mismo R12. No existe contradicción demostrada con el Slice de siete campos, pero sí una ambigüedad de completitud que debe resolver el equipo antes de ampliar/ratificar el contrato. R1 exige identificadores estandarizados sin enumerar valores; enums/códigos de las 20 pruebas siguen siendo candidatos. No se reemplazaron contrato, fixtures ni pruebas.
+
+**T03:** no hay contradicción matemática con R7 original. La fórmula por transformador coincide directamente; la suma ponderada por energía de transformadores para circuito es consistente con la figura, pero F9 no la expresa como fórmula independiente ni confirma un medidor de cabecera. Se conserva como propuesta P2-R7-POLICY-01 v0.1, pendiente de confirmación. No se repitió T03 ni se cambiaron sus decisiones de política.
+
+**Cadencia/volumen:** con una emisión por cada 30/60 segundos, las poblaciones contextuales implican entre 1.152.000.000 y 5.760.000.000 datagramas diarios; F9 declara 15–25 millones. La discrepancia está registrada, sin asignarle explicación. Las cifras de población y frecuencia son contexto del sistema; no se establecen como valores por defecto ni como prueba de capacidad del prototipo.
+
+**Estado a ese cierre documental:** T00 aprobada, T01 completada, T02 parcial con 20 pruebas exitosas y aprobación externa pendiente, T03 trabajo local finalizado pero estado parcial por aprobaciones/datos pendientes. T04 todavía no se había iniciado; su ejecución posterior se registra abajo.
 
 ## Registro de decisiones (plantilla)
 `ADR-ID | fecha | estado (propuesto/aprobado/rechazado) | contexto | alternativas | decisión | justificación | responsables | impacto en specs y tests`.
@@ -116,6 +137,40 @@ La resolución offline `mvn -o -f src/simulador-ami/pom.xml org.apache.maven.plu
 **Separación productiva:** inspección con `jar tf src/simulador-ami/target/simulador-ami-0.1.0-SNAPSHOT.jar` contó 8 entradas y cero nombres `p2contractproposalv1`, `BootstrapSmoke`, `contractproposal` o `IceContractIT`. Los 18 bindings están bajo `target/generated-test-sources/slice` y las clases de prueba en `target/test-classes`; no se incluyeron en el JAR.
 
 **Límite AT:** AT-02 tiene pruebas funcionales parciales, pero carece de validación contra topología/contrato aprobado. AT-03 cubre transporte de enums candidatos, no agenda/estado ni coherencia con umbrales. AT-23 cubre tráfico Ice real a un servidor doble en el mismo proceso JVM; no prueba proceso separado ni receptores reales. AT-24 cubre indisponibilidad/timeout y recibos, no la política aprobada de retry/deduplicación ni respuesta perdida después de efectos. Ninguno de AT-02/03/23 se declara satisfecho. No se ejecutaron pruebas de P3/P4, rendimiento ni arquitectura.
+
+## Registro de ejecución T03 — política matemática R7 (2026-11-28)
+
+**Estado:** parcial. P2-R7-POLICY-01 v0.1 está documentada en `17-politica-analitica-r7.md`; falta revisión/aprobación externa de la frontera de circuito, calidad/cobertura, parámetros de criticidad, precisión y semántica del dataset. No se inició T04 ni se implementaron clases/algoritmos.
+
+**Precondición y lectura:** rama `feat/pipe`, HEAD `3f7e6e4` al inicio, árbol limpio. Se revisaron 01, 02, 04–06, 08–10, 14–16, 15-Dorfman y el fixture `examples/r7-fixture.json`. No aparece dataset docente ni diccionario; el fixture existente se identifica como sintético y no se toma como fuente de la política. T02 permanece parcial, pero sus decisiones de transporte no son dependencia del cálculo R7.
+
+**Decisiones versionadas:** se formalizan las fórmulas confirmadas por F1/F7 para transformador; se propone consolidar circuito mediante suma de energías antes de dividir, sin promedio de porcentajes, y se deja pendiente la posible cabecera. Las estrategias de normalización para contador, intervalo, potencia y agregado mensual quedan condicionales a B04. `YearMonth`, zona explícita, cobertura estricta provisional, `BigDecimal`, DECIMAL128 para divisiones de integración, porcentaje presentado a escala 6 HALF_EVEN y comparación sin redondeo se registran como propuesta, no dato observado ni decisión docente. Umbral/racha carecen de default. Se propone API pública Java y estados/flags, sin crear fuentes Java.
+
+**Evidencia aritmética independiente:** se recalcularon en una ejecución efímera en memoria los oráculos de §9, sin invocar código del proyecto: T1 `1000−(450+350)=200`, `20%`; T2 `3000−2850=150`, `5%`; circuito `4000−3650=350`, `8.75%` (promedio porcentual incorrecto `12.5%`); acumulados `120` y `70 kWh`; rollover confirmado `25 kWh`; residual negativo `−20 kWh/−20%`; potencia `2 kW × 3 h=6 kWh`; clasificación sintética `WATCH, WATCH, CRITICAL, NOT_EVALUABLE, WATCH` con parámetros explícitos `15%/3`. Estos cálculos verifican los ejemplos escritos, no una implementación.
+
+**Criterios/AT:** AT-12/13 tienen estrategias contractuales de normalización y casos de límite documentados, pero no se ejecutaron contra datos. AT-14–16 tienen fórmulas/oráculos sintéticos recalculados, no pruebas Java. AT-17 tiene semántica de racha propuesta y ejemplo, no algoritmo implementado. AT-18/19/20 y toda equivalencia externa siguen pendientes. Ningún criterio de aceptación se marca como satisfecho por este documento.
+
+**Comandos/evidencia:** la verificación correspondiente a T03 es revisión documental, cálculo aritmético independiente en memoria, `git diff --check` y comparación de `git status`/rutas. No se ejecutó Maven porque esta tarea solo produce especificaciones y no modificó fuentes/build; no se afirma compilación o prueba funcional R7.
+
+**T04 habilitable con política provisional:** puede seleccionarse después mediante instrucción explícita usando DTOs inmutables, cálculo puro con entradas ya normalizadas, versiones explícitas, `YearMonth`, `ZoneId` requerido y parámetros de clasificación inyectados. No escoger formato docente, defaults oficiales, parser/carga T08 ni la macro de cabecera. Pendientes B04/B05 siguen bloqueando normalización y clasificación definitivas.
+
+## Registro de ejecución T04 — dominio R7 y fixtures (2026-11-28)
+
+**Estado:** parcial. Se creó el contrato de dominio inmutable y se verificó que los fixtures sintéticos AT-14/15/16 se representan sin contradicciones. No se implementaron balances por transformador, consolidación por circuito, clasificación por rachas ni normalización histórica; por ello AT-14, AT-15 y AT-16 no se declaran satisfechos matemáticamente y T05–T08 siguen pendientes.
+
+**Fuentes y límites:** se releen 01, 02, 05, 06, 08, 09, 14 y 17, además del PDF original `docs/enunciado parcial 2/Parcial_2_SmartGrid_AMI.pdf`. La búsqueda del workspace encontró ese PDF, pero no un archivo separado del proyecto final ni CSV/diccionario docente. El contrato conserva P2-R7-POLICY-01 v0.1 como propuesta: no fija umbrales oficiales, esquema del CSV, curvas de consumo, clasificación productiva ni fórmula de circuito aprobada.
+
+**Implementación:** se añadieron 29 fuentes Java productivas al paquete `edu.icesi.smartgrid.ami.analitica.r7` (33 entradas `.class`, incluidas clases auxiliares del compilador): IDs y versiones tipados; circuitos, transformadores, macromedidores, Smart Meters y asociaciones temporales; snapshot topológico; `MonthlyEnergy`; entradas de transformador/circuito; política R7 explícita; resultados mensuales y agregados versionados; enums de calidad/clasificación/flags. Las colecciones se copian y ordenan donde el contrato exige orden estable. `BigDecimal` conserva la precisión entregada; los modelos no convierten a `double`, redondean ni calculan balances. `YearMonth` representa meses; `ZoneId` es obligatorio en el request.
+
+Los constructores validan identificadores, referencias de topología, IDs duplicados, solapamientos de asociaciones, coherencia de versiones/rango, correlación entre energía y asociación, cobertura `[0,1]`, umbrales explícitos, conteos, residuales declarados y compatibilidad entre estado, valores y flags. Un cero medido se conserva como `BigDecimal.ZERO`; valor `null`/`Optional.empty()` expresa desconocido o ausencia. Entradas macro y poblaciones esperadas ausentes se distinguen de lecturas iguales a cero. Los estados `INCOMPLETE`, `INVALID`, `ZERO_MACRO`, `REVIEW_REQUIRED` y `EMPTY_POPULATION` se modelan sin clasificarlos como evaluables.
+
+**Fixtures y pruebas:** tres archivos `.properties` bajo `src/test/resources/fixtures/r7/` declaran explícitamente ser sintéticos. AT-14 contiene macro `1000`, Smart Meters `450 + 350` y oráculo esperado `800/200/20%`; AT-15 registra macro cero con porcentaje nulo, lectura faltante con 2 esperados/1 observado y residual `100/120 = −20/−20%` marcado para revisión; AT-16 contiene el ejemplo de circuito `4000/3650/350/8.75%` y una variante incompleta. JUnit verifica construcción/invariantes y representación de esos oráculos; no invoca un algoritmo R7.
+
+**Verificación ejecutada:** la primera ejecución de `mvn -f src/analitica-comun/pom.xml clean verify` falló con 9 errores de prueba por una comprobación de nulos incompatible con `Set.of`; se corrigió el defecto y se repitió el comando. La corrida final terminó `BUILD SUCCESS`, compiló con `javac --release 21` y ejecutó 19 pruebas (smoke 1, dominio 15, fixtures 3), 0 fallidas, 0 errores y 0 omitidas. Los XML Surefire están en `src/analitica-comun/target/surefire-reports/`.
+
+`mvn -o -f src/analitica-comun/pom.xml org.apache.maven.plugins:maven-dependency-plugin:3.7.0:tree -Dscope=compile` terminó `BUILD SUCCESS` y mostró únicamente el propio artefacto: sin dependencias de compilación, Ice, JDBC ni framework. JUnit 5.12.2 permanece solo en scope `test` según el POM. `jar tf src/analitica-comun/target/analitica-comun-0.1.0-SNAPSHOT.jar` muestra las clases productivas del dominio y metadatos Maven; no incluye clases de test, fixtures ni bindings Ice.
+
+**Propiedad:** fuentes, tests, fixtures y artefacto generado permanecen dentro de `src/analitica-comun/`; este registro actualiza solo especificaciones propias. No se tocó el simulador, scripts/datos, contratos globales, build raíz ni módulos ajenos. La ausencia del proyecto final y del CSV real no bloquea el modelado estructural provisional, pero sí la ratificación de versiones/campos del dataset y la validación matemática real.
 
 ## Trazabilidad F3
 Java/Ice → P2-TECH-01 → T01–02, T12–13, T20–22 → AT-23–25; evidencia: inventario T01, borrador Slice T02 generado/compilado localmente; aprobación de contrato, prueba Ice real y dependencia Java compartida siguen pendientes.

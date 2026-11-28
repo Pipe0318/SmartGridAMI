@@ -1,6 +1,21 @@
 # Especificación del dataset anual
 
-**OFICIAL:** F1 p. 2 §2.4.4 indica un año completo de operación simulada y topología CSV de circuitos, transformadores, macromedidores y Smart Meters. No describe nombres de archivos, layout, granularidad, zona horaria, volumen exacto ni si las lecturas son acumuladas o de intervalo. No asumirlos.
+**OFICIAL:** F1 p. 2 §2.4.4 requiere un año completo de operación del sector piloto. F9 p. 2, nota 1, confirma para verificación/prototipado el listado de circuitos y transformadores en CSV estructurado, así como los registros de datagramas del año seleccionado. El formato CSV está confirmado; nombres/rutas reales, columnas, codificación, delimitador, granularidad, unidades, zona, cadencia del histórico y semántica acumulada/intervalo aún no se conocen. No inventarlos.
+
+## Topología de referencia de la figura 1 (ilustrativa, F9 p. 2)
+La jerarquía mostrada es:
+
+```text
+Subestación/alimentador principal (34.5 kV / 13.2 kV)
+├─ Circuito MT-01 Norte (13.2 kV)
+│  ├─ T-101 — M1 — SM-01 residencial, SM-02 residencial
+│  └─ T-102 — M2 — SM-03 comercial, SM-04 residencial
+└─ Circuito MT-02 Sur (13.2 kV)
+   ├─ T-201 — M3 — SM-05 industrial, SM-06 residencial
+   └─ T-202 — M4 — SM-07 comercial, SM-08 residencial
+```
+
+La figura es ejemplo de relaciones y perfiles, no un listado CSV real ni una exigencia de que el dataset tenga esos IDs, cantidades o proporciones. Muestra macromedidores a nivel de transformador y no representa un macromedidor de cabecera de circuito.
 
 ## D0 — Descubrimiento obligatorio (sin modificar fuentes)
 Solicitar acceso de lectura y diccionario. Inventariar rutas, tamaños, formatos, compresión, codificación, separadores, cabeceras, tipos, nulos, mínimos/máximos temporales y unidades. Tomar muestras al principio, medio y final de cada tipo de archivo/partición; verificar si hay reinicios, huecos, duplicados y cambios topológicos. Calcular hash de fuentes en streaming cuando sea viable; registrar versión y procedencia. No copiar datos voluminosos a Git.

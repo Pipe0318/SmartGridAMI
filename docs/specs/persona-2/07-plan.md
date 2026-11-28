@@ -1,7 +1,7 @@
 # Plan técnico de implementación
 
 ## Fase 0 — Creación de estructura, verificación y acuerdos
-T00 aprobada conforme a 13 y T01 verificada conforme a 10: árbol, manifests locales, toolchain, inventario y comandos comprobados. No recrear el esqueleto ni repetir T00. T02–03 (contratos y política) siguen pendientes y requieren acuerdos, usando F7 y 15. Completar pendientes B01–B08 de 10. Acordar interfaces con consumidores y política R7. Java y Ice están confirmados. Para el build inicial, proponer Maven si no hay estándar del equipo; fijar versiones compatibles verificadas y documentar la decisión. No elegir Kafka, RabbitMQ, UDP, TCP ni una BD sin acuerdo arquitectónico. Documentar ADR breves si hay decisiones nuevas. Las fases 1–3 pueden avanzar con interfaces aisladas y fixtures mientras se resuelven acuerdos; no declarar integraciones completas.
+T00 aprobada conforme a 13 y T01 completada conforme a 10. No recrear el esqueleto ni repetir T00. T02 está técnicamente validada con 20 pruebas exitosas, pendiente de aprobación externa. El trabajo de definición de T03 está finalizado en P2-R7-POLICY-01 v0.1, pero la tarea conserva estado parcial por aprobaciones/datos pendientes. F9 se incorpora como fuente primaria literal junto con los refinamientos F7. T02 (transporte) no bloquea R7. T04 puede seleccionarse con política v0.1 explícita sin escoger el formato histórico; T08 definitivo sí depende del perfil CSV y su diccionario. Completar pendientes B01–B09 de 10. Java e Ice siguen confirmados. No elegir brokers, transporte definitivo, base de datos ni semántica ausente sin acuerdo. Las fases de simulador, analítica y datos conservan las fronteras de propiedad; no declarar integraciones completas.
 
 ## Distribución lógica propuesta (crear según 13 y adaptar si el equipo ya ha iniciado el build)
 
@@ -57,7 +57,7 @@ No crear commits vacíos ni afirmar que ya se realizaron. Ajustar según ramas y
 | Riesgo | Mitigación |
 |---|---|
 | Contrato R12 incompatible | Fixtures y validación conjunta previa |
-| Formato histórico desconocido | Perfilado y mapeo configurable; no asumir layout |
+| CSV estructurado confirmado, esquema/semántica desconocidos | Perfilado y mapeo configurable; no asumir columnas, unidades ni layout |
 | Cálculo mensual incorrecto | Oráculos independientes, límites temporales y pruebas de calidad |
 | Generador saturado | Límite de carga, prueba contra stub, registrar oferta real |
 | Comparación injusta | Dataset, configuración, alcance y condiciones documentados |
