@@ -21,7 +21,7 @@ Trabaja únicamente en `src/simulador-ami/`, `src/analitica-comun/`, `scripts/da
 
 **Salida de cada sesión:** tarea y estado (completada/parcial/bloqueada), archivos modificados, requisitos cubiertos, comandos y resultados reales, evidencias, decisiones, riesgos, sugerencia de commit y próxima tarea. Detente al cerrar el alcance de la sesión o detectar una decisión bloqueante; no declarar el proyecto terminado con integraciones o pruebas pendientes.
 
-T01 quedó verificada el 2026-11-28; consulta su evidencia en 10 y no la repitas. No inicies T02 ni ninguna tarea posterior sin instrucción explícita. Cuando se autorice T02, usa los nombres funcionales F7 y el formato de fecha literal, pero no inventes firmas Slice ni declares acuerdos inexistentes.
+T01 quedó verificada el 2026-11-28. T02 tiene una propuesta parcial en `16-propuesta-contratos-r12-r1.md`, a la espera de aprobación externa; no la declares completada ni inicies T03 sin instrucción explícita. No importes la propuesta `.ice` en código productivo ni inventes acuerdos.
 ---
 
 ## Registro IAG inicial y plantilla
@@ -42,3 +42,7 @@ Registro IAG adicional: 2026-11-28 — ChatGPT — usuario facilita división í
 
 
 Registro IAG adicional: 2026-11-28 — ChatGPT — usuario aporta documento corregido Dorfman para refinar las specs. Se actualizan R1/R7/R12, interfaces, QAW propuestos y estado T00; no se ejecutó código nuevo. Revisión humana pendiente.
+
+Registro IAG adicional: 2026-11-28 — ChatGPT — usuario autoriza ejecutar exclusivamente T02: preparar contratos propuestos R12/R1, fixtures, compilar Slice con `slice2java` 3.7.11 y documentar acuerdos. Se creó P2-CONTRACT-01 v0.1 en alcance de prueba/documentación, se generaron y compilaron bindings aislados y se parsearon los fixtures JSON. No se implementaron receptores ni código productivo; T02 queda parcial hasta aprobación de P1/P3/P4. Revisión humana y acuerdos externos pendientes.
+
+Registro IAG adicional: 2026-11-28 — ChatGPT — usuario autoriza ampliar T02 con validación funcional de fixtures, dobles Ice loopback y automatización Surefire/Failsafe. Se añadió Jackson solo en test scope, validador de fixtures de prueba, servidor/servants de prueba, generación Slice test-only y evidencia de `mvn clean verify`; no se implementó código productivo ni receptores reales. T02 sigue parcial; revisión humana y aprobaciones externas pendientes.

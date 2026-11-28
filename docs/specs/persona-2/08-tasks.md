@@ -1,12 +1,12 @@
 # Backlog de implementación (SDD)
 
-T00 y T01 están **completadas** con evidencia en `13-bootstrap.md` y `10-pendientes-trazabilidad.md`, respectivamente; T02–T26 siguen sin ejecutar. Bxx son bloqueos/decisiones de `10-pendientes-trazabilidad.md`; AT-xx remite a `09-testing.md`. T01 verificó el inventario, toolchain, dependencias y estado de ramas. No se repitió el build ni los smoke tests de T00.
+T00 y T01 están **completadas**; T02 tiene una propuesta técnica versionada y validada localmente, pero permanece **parcial / pendiente de aprobación externa**. T03–T26 no se han ejecutado. La evidencia de T00/T01/T02 está en `13-bootstrap.md` y `10-pendientes-trazabilidad.md`. Bxx remite a decisiones de 10; AT-xx a `09-testing.md`. T02 no introduce integración productiva ni receptor.
 
 | Estado | ID | Tarea y entregable verificable | Depende de | Aceptación |
 |---|---|---|---|---|
 | [x] | T00 | Crear solo las tres rutas propias desde cero, configurar builds locales y toolchain, ejecutar smoke tests y registrar evidencia | Ninguna tarea previa; decisiones de B01 dentro de T00 | AT-26–28, gate obligatorio |
 | [x] | T01 | Verificar inventario y documentar JDK/Ice, Slice, generación, build, test, ramas y ownership | T00 | Inventario y comandos reales; limitaciones registradas en 10 |
-| [ ] | T02 | Acordar con P3/P4 y consultar P1: mapear R12 literal a Slice, IRecepcionDatagramas e IIngresoReportesCampo, códigos R1/F1, zona, metadatos, proxies y ACK (sin editar contratos globales) | T00,T01,B02–B03 | Contrato versionado y fixtures aprobados |
+| [~] | T02 | Proponer y acordar con P3/P4, consultar P1: mapear R12 literal a Slice, IRecepcionDatagramas e IIngresoReportesCampo, códigos R1/F1, zona, metadatos, proxies y ACK (sin editar contratos globales) | T00,T01,B02–B03 | Borrador versionado y validado; aprobación externa y fixtures contractuales aprobados aún pendientes |
 | [ ] | T03 | Acordar semántica R7, zona, calidad, umbrales y precisión | T00,T01,B02,B04,B05 | Política versionada |
 | [ ] | T04 | Crear dominio R7 y fixtures independientes de transporte | T01; T03 provisional | AT-14–16 |
 | [ ] | T05 | Implementar cálculo puro por transformador; validar entradas | T04 | AT-14–15 |

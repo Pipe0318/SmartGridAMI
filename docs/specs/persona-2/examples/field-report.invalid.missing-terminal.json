@@ -1,0 +1,15 @@
+{
+  "metadata": {
+    "message_id": "run-demo:FT-007:2",
+    "run_id": "run-demo",
+    "source_kind": "FIELD_TERMINAL",
+    "sequence_number": 2
+  },
+  "payload": {
+    "terminal_id": "",
+    "affected_asset_kind": "TRANSFORMER",
+    "affected_asset_id": "T-001",
+    "reported_at": "2026-01-15 16:25:00",
+    "report_kind": "DIELECTRIC_OIL_DEGRADATION"
+  }
+}

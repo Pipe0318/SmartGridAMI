@@ -14,7 +14,7 @@ Implementar simulación AMI, preparación del dataset anual y un núcleo de anal
 - **[F6]** División completa de Personas 1–4 facilitada por el usuario; matriz vinculante en `14-ownership-handoffs.md`.
 - **[F7]** `Parcial 2 Practico - Correcciones formato original (1).docx`, pp. 4–5, 7–15 y 16–19: R1/R7/R12 literales, CRC, interfaces, deployment preliminar y QAW propuestos. No equivale al enunciado original completo ni al deployment definitivo.
 - **[F8]** `SmartGridAMI.zip` y `Texto pegado(6).txt`: esqueleto T00, configuración, registro y logs de compilación aportados por el usuario.
-- **Pendientes:** confirmar contratos Slice, deployment definitivo, dataset real, política de criticidad y convenciones de integración. T00 y T01 acreditadas; el inventario y sus límites constan en `10-pendientes-trazabilidad.md`.
+- **Pendientes:** aprobación externa del borrador de contratos T02, deployment definitivo, dataset real, política de criticidad y convenciones de integración. T00/T01 acreditadas; T02 parcial con evidencia en `10-pendientes-trazabilidad.md`.
 
 Leyenda: **OFICIAL** = exigencia explícita de F1; **ASIGNADO** = F2; **PROPUESTA** = decisión técnica revisable; **PENDIENTE** = no puede cerrarse sin evidencia adicional. Los identificadores internos P2-* no sustituyen R7/R12 oficiales. Si el Parcial 2 o un contrato acordado contradice una propuesta, actualizar primero la especificación y sus pruebas. No reinterpretar requisitos oficiales sin documentar la discrepancia.
 
@@ -37,8 +37,10 @@ Leyenda: **OFICIAL** = exigencia explícita de F1; **ASIGNADO** = F2; **PROPUEST
 | `11-prompt-implementacion.md` | Prompt de ejecución SDD y registro IAG |
 | `12-java-ice.md` | Arquitectura técnica Java, concurrencia, Slice, proxies y pruebas |
 | `15-dorfman-contratos.md` | Trazabilidad F7, contratos lógicos, decisiones abiertas y handoffs |
+| `16-propuesta-contratos-r12-r1.md` | Propuesta T02 de Slice, R12/R1, ACK e integración para aprobación |
 | `examples/r12.provisional.schema.json` | Fixture lógico JSON ilustrativo; no define el formato de red Ice |
 | `examples/r7-fixture.json` | Fixture sintético de referencia, no dataset docente |
+| `examples/r12.*.json`, `examples/field-report.*.json` | Fixtures sintéticos de contrato T02; no son datos docentes ni serialización Ice |
 
 ## Incorporación al repositorio
 Descomprimir en la raíz preservando `docs/specs/persona-2/`. No reemplazar archivos existentes sin revisar diferencias. No confundir esta carpeta documental con el informe maestro `docs/Informe Arquitectura SmartGrid AMI.pdf` exigido por F1. Conservar sin modificar el README general; documentar instrucciones en los README propios.
@@ -49,4 +51,4 @@ Descomprimir en la raíz preservando `docs/specs/persona-2/`. No reemplazar arch
 3. Implementar tareas pequeñas en orden, primero pruebas de contrato y casos matemáticos; registrar resultados de comandos realmente ejecutados.
 4. Integrar solo los adaptadores propios y proporcionar fixtures; los responsables externos ejecutan sus consumidores. Colaborar con Persona 4 en la ejecución y análisis de experimentos, sin implementar su harness, y conservar evidencias propias. Actualizar las especificaciones si cambia una decisión, nunca ajustar el oráculo solo para hacer pasar una prueba.
 
-**Estado:** proyecto greenfield; T00 completada y T01 verificada el 2026-11-28. No se ha iniciado T02. La interoperabilidad definitiva, carga anual real y validación experimental quedan pendientes hasta recibir los insumos correspondientes. Evidencias: `13-bootstrap.md` (T00) y `10-pendientes-trazabilidad.md` (T01).
+**Estado:** proyecto greenfield; T00 completada, T01 verificada y T02 parcial el 2026-11-28. La propuesta Slice espera aprobación de P1/P3/P4; no se ha iniciado T03. Evidencias: `13-bootstrap.md` (T00), `10-pendientes-trazabilidad.md` (T01/T02) y `16-propuesta-contratos-r12-r1.md`.

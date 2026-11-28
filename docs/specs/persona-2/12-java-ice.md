@@ -29,7 +29,7 @@ Separar artefactos de simulación y analítica; usar el mecanismo de dependencia
 - Medir duración local con `System.nanoTime()`; usar reloj UTC/Instant para correlación y registrar sincronización si se comparan relojes entre nodos. Cerrar ordenadamente admisión, envíos pendientes, executor y Communicator según API de la versión confirmada.
 
 ## 4. Slice y frontera Ice (T02, T13, T20–21)
-No generar un `.ice` normativo antes de acordar el contrato del equipo. Una prueba Slice aislada de toolchain en T00 no es un contrato R12. El mapa lógico provisional es: meter id → String; transformer id → String; timestamp → Instant en dominio si se acuerda zona; formato lógico F7 `uuuu-MM-dd HH:mm:ss`, representación Slice pactada con receptores; voltage rms → valor numérico en V (propuesta); active power → valor numérico en kW (propuesta); cumulative kwh → valor numérico en kWh; event code → enum/código pactado. Para cantidades con representación decimal exacta en R7, mapear desde datos fuente, no imponer double como almacenamiento analítico. JSON de ejemplo es fixture, no formato de RPC.
+No generar un `.ice` productivo antes de acordar el contrato del equipo. Para T02 se conserva una propuesta Slice aislada en `src/test/slice/proposal/` y documentada en 16; no se incluye en fuentes productivas ni en el POM. La propuesta usa `string` para IDs/timestamps, `double` para lecturas R12 y enum candidato para `eventCode`; es un mapeo de red, no una decisión de almacenamiento R7. El dominio puede convertir el timestamp a `LocalDateTime`/`Instant` solo con zona acordada; formato literal F7 `uuuu-MM-dd HH:mm:ss`. JSON de ejemplo es fixture, no formato de RPC.
 
 Flujo: estado Java → generador R12 → adaptador emisor → DTO generado por Slice → proxy Ice → servant del receptor → ingesta según arquitectura. El cliente configura destino externo; reutiliza Communicator y proxies apropiados, sin recrearlos por mensaje. Receptores, operaciones, códigos, endpoints y registro/descubrimiento son decisiones conjuntas.
 
@@ -57,7 +57,7 @@ T00 crea solo estructura y builds locales de Persona 2 y valida AT-26–28; T01 
 - Slice Interfaces: https://docs.zeroc.com/ice/3.8/slice/interfaces
 - Slice Operations: https://docs.zeroc.com/ice/3.8/slice/operations
 
-Usar documentación de la versión instalada al implementar API concreta. T00 ejecutada y T01 verificada; el inventario consta en 10. Pendientes: deployment definitivo, Slice, dataset y aprobación final QAW. No se han ejecutado pruebas funcionales nuevas en T01.
+Usar documentación de la versión instalada al implementar API concreta. T00 ejecutada y T01 verificada; T02 tiene una propuesta generada/compilada en aislamiento, pendiente de aprobación en 16 y 10. Siguen pendientes deployment definitivo, dataset y aprobación final QAW. No se han ejecutado pruebas funcionales ni de integración.
 
 ## Propiedad F6
 P2 implementa solo cliente/emisor Ice y stubs aislados de pruebas locales. Los contratos Slice globales, si existen, se leen/importan según aprobación; los cambios se entregan como propuestas a sus responsables, nunca se editan directamente. Servants productivos, Broker, workers, infraestructura y harness comparativo pertenecen a P3/P4 según 14. No crear placeholders de esos componentes.

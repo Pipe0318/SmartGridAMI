@@ -49,11 +49,14 @@ El verificador es un comparador de salidas exportadas, no un orquestador ni un h
 | Decisión | Estado |
 |---|---|
 | Middleware | ZeroC Ice (F3) |
-| Slice, operación, modo de invocación, transporte, identidad, endpoints/locator | Pendiente del deployment y receptor |
-| Representación R12, tipos, unidades y códigos | Campos y fecha R12 confirmados por F7; unidades no explícitas, códigos y mapeo Slice pendientes de validación de consumidores |
+| Propuesta Slice/operaciones | Borrador P2-CONTRACT-01 v0.1 y generación local en 16; pendiente aprobación P1/P3/P4. No es dependencia productiva |
+| Modo de invocación/transporte, identidad Ice, endpoints/locator | Pendiente del Deployment y receptores; no se deduce del nombre `IRecepcionDatagramas` |
+| Representación R12, tipos, unidades y códigos | Campos y fecha R12 confirmados por F7; tipos, unidades V/kW, enums y zona son propuestas pendientes de consumidores |
 | Identificación de dispositivo, mensaje y corrida | Pendiente; propuesta en 03 |
 | ACK, timeout, retry, rechazo, duplicado y persistencia | Pendiente por arquitectura; distinguir etapas |
 | Autenticación y configuración | Pendiente; nunca guardar secretos en repo |
+
+La propuesta técnica y los acuerdos solicitados están en `16-propuesta-contratos-r12-r1.md`; el `.ice` solo reside en el source set de pruebas para validación sintáctica y generación aislada. La semántica de respuesta del documento es candidata, no acuerdo de los receptores.
 
 ### API lógica de adaptador emisor
 `send(payload, metadata) -> SendOutcome` con estados conceptuales `TRANSPORT_ACCEPTED`, `TRANSPORT_REJECTED`, `TIMEOUT`, `SEND_ERROR`, `UNCONFIRMED`. `PROCESSED` solo mediante confirmación inequívoca o log del consumidor. En Ice datagram/oneway, la finalización local no confirma recepción ni procesamiento; en twoway, interpretar la respuesta según la semántica pactada. No fijar códigos HTTP como universales. Registrar ID de correlación, intento, instante y error sanitizado.

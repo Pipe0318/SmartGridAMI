@@ -52,4 +52,4 @@ Calcular por transformador y mes: inyección menos suma de consumos asociados; p
 | Modelo de entrada R7 y política, versión del JAR | P2/P3/P4 | Pendiente T03 |
 | Formato histórico, cadencia, año y destino de carga | Equipo/docentes | Pendiente |
 
-Si no hay acuerdo, marcar T02/T03 parcial o bloqueada según corresponda; se permiten modelos y stubs provisionales aislados bajo tareas independientes de 08, no declarar integración definitiva. No crear un `.ice` global ni modificar receptores. T00 y T01 están cerradas; su evidencia está en 13 y 10. No iniciar T02 sin instrucción explícita.
+T02 tiene el borrador P2-CONTRACT-01 v0.1 en 16 y una fuente Slice en aislamiento de pruebas; la sintaxis y generación local están verificadas. Sigue parcial hasta que P1/P3/P4 confirmen firmas, tipos, códigos, unidades, zona, ACK y frontera de Deployment, y aprueben los fixtures. No crear un `.ice` global ni modificar receptores. T00/T01 están cerradas; su evidencia está en 13 y 10. T03 sigue pendiente.
