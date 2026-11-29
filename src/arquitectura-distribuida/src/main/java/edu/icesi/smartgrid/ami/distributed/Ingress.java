@@ -65,7 +65,9 @@ public final class Ingress implements Ingestion {
             if (annual == null) return "Unavailable";
             if (requestJson == null || requestJson.length() > 65536) throw new IllegalArgumentException("Solicitud demasiado grande");
             var request = Json.read(requestJson);
-            for (String key : List.of("runId", "dataVersion", "topologyVersion", "policyVersion", "normalizationVersion")) id(Json.text(request, key));
+            for (String key : List.of("runId", "dataVersion", "topologyVersion", "policyVersion", "normalizationVersion", "reportingZone", "analyticsJarSha256")) id(Json.text(request, key));
+            java.time.ZoneId.of(Json.text(request, "reportingZone"));
+            if (!Json.text(request, "analyticsJarSha256").matches("[0-9a-f]{64}")) throw new IllegalArgumentException("Huella R7 invalida");
             if (!request.path("year").isIntegralNumber() || request.get("year").asInt() < 1900 || request.get("year").asInt() > 9998)
                 throw new IllegalArgumentException("Ano invalido");
             String canonical = Json.write(Json.MAPPER.convertValue(request, TreeMap.class));

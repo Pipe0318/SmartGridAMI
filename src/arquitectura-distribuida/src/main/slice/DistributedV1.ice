@@ -14,7 +14,8 @@ module p4v1 {
     interface Ingestion {
         Receipt receiveTelemetry(Telemetry payload, Metadata metadata);
         Receipt receiveFieldReport(FieldReport payload, Metadata metadata);
-        // JSON propio P4: runId, year, dataVersion, topologyVersion, policyVersion, normalizationVersion.
+        // JSON propio P4: runId, year, dataVersion, topologyVersion, policyVersion,
+        // normalizationVersion, reportingZone, analyticsJarSha256.
         Receipt scheduleAnnual(string requestJson);
     };
 };

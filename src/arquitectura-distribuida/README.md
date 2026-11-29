@@ -8,10 +8,10 @@ Implementación local Java 21 / Ice 3.7.11. Solo modifica `src/arquitectura-dist
 |---|---|---|
 | Backend distribuido / Broker | Receptor Ice twoway, broker de cola PostgreSQL | P1 confirma los patrones y deployment; P2/P3 homologan Slice |
 | Colas, workers y entrega confiable | Cola durable acotada, procesos competidores, leases renovables, fencing, deduplicación, reintentos y estado DEAD | Ejecutar integración, reinicio y caída de workers; no hay evidencia experimental todavía |
-| Eventos al dashboard | API de consulta y SSE persistente con replay; adaptador JS entregado | P3 incorpora el adaptador al dashboard y acuerda snapshot/autorización |
-| Cálculo anual | Plan circuito-año, control de particiones, adaptador al núcleo R7 y clasificación mensual ordenada | Publicar JAR R7 de P2 e implementar proveedor del dataset real |
+| Eventos al dashboard | API de consulta y SSE persistente; adaptador espera aplicación async y reabre desde cursor guardado al fallar | P3 incorpora el adaptador al dashboard y acuerda snapshot/autorización |
+| Cálculo anual | Plan circuito-año, control de particiones, empaquetado R7 desde commit fijo, verificación del JAR y zona por worker | Implementar proveedor del dataset real y contrastar con ejecución secuencial P3 |
 | Contenedores y despliegue | Dockerfile, Compose, migración, scripts build/start/stop | Construir y ejecutar contenedores con Docker disponible; revisar deployment con P1 |
-| Carga comparativa | Protocolo y manifiesto de captura | Harness y ejecución aplazados por falta de emisor y monolito integrados, histórico y QAW |
+| Carga comparativa | Controlador, preflight, recolector P4, métricas por ID, exportador y comparador R7 | Emisor P2, recolector monolítico P3, dataset/QAW y medición CPU/RAM; ejecución comparativa aplazada |
 
 ## Flujo y garantías implementadas (pendientes de pruebas de integración)
 
@@ -31,7 +31,9 @@ mvn -f src/arquitectura-distribuida/pom.xml "-Dmaven.test.skip=true" clean packa
 
 Genera Slice dentro de `target/`, el JAR ejecutable y `target/lib/`. No modifica ni instala los módulos ajenos. Los scripts de [infraestructura](../../infra/README.md) usan el mismo build. Si el shim de Oracle no funciona, configurar `JAVA_HOME` al JDK 21 real y anteponer su `bin` al PATH de la sesión.
 
-La integración anual opcional se compila con `-Pr7` **después** de que P2 publique/instale `edu.icesi.smartgrid.ami:analitica-comun:0.1.0-SNAPSHOT` con la API de `origin/feat/pipe` 3f6df11. Registrar el SHA real del artefacto: el nombre SNAPSHOT no identifica su contenido. El perfil añade los adaptadores en `src/r7/java` y los módulos Jackson para Java Time/Optional. Compilar contra el JAR antiguo de `main` fallará por ausencia de calculadores/contexto; no sustituirlos por fórmulas locales. Ver contrato de proveedor en [integración](integracion/README.md).
+La integración anual opcional ahora puede empaquetarse con `./infra/scripts/build.ps1 -WithR7 -PackageOnly`. Extrae R7 desde el SHA fijo `5ecdd78bededacabb65b842d50b7ca977ceb326e` de develop, en caché propia ignorada, y compila ambos módulos en el mismo reactor sin instalar un SNAPSHOT global. Escribe `target/r7-provenance.json` con commit, huella del JAR y estado limpio/sucio del backend. No modifica los archivos de P2. `-AnalyticsRef` permite cambiar explícitamente la referencia y registra su SHA resuelto. El perfil `r7` añade los adaptadores en `src/r7/java` y Jackson Java Time/Optional. Compilar directamente `-Pr7` sigue requiriendo un artefacto R7 compatible instalado; el build coordinado evita ese requisito. Ver [integración](integracion/README.md).
+
+Los workers calculan la huella SHA-256 del JAR R7 realmente cargado y exigen que coincida con `analyticsJarSha256` de la solicitud, además de validar `reportingZone` contra el contexto. Se rechaza mezclar zonas o binarios. Los decimales de salida se serializan como texto sin exponente y las fechas ISO como texto para conservar exactitud al exportar/comparar en JavaScript. Esta representación local necesita homologación con P3.
 
 ## Ejecutar procesos sin contenedores
 
@@ -47,8 +49,8 @@ Configuración adicional: `AMI_ICE_ENDPOINTS` (localhost:10010), `AMI_HTTP_HOST`
 
 ## Evidencia real y pendientes
 
-2026-11-29: Maven `package` base finalizó `BUILD SUCCESS` con tests omitidos y generación Slice 3.7.11. Repetición offline también `BUILD SUCCESS`. JDK instalado `21.0.12`, Maven `3.9.16`. Se extrajeron las fuentes productivas R7 de `origin/feat/pipe` en `target/p2-check` ignorado, se compilaron con `javac --release 21` y se compiló el adaptador P4 contra esas clases. Esto verifica compatibilidad estática, **no** ejecución anual ni empaquetado Maven del perfil R7.
+Primera entrega, 2026-11-29: Maven `package` base y repetición offline finalizaron `BUILD SUCCESS` con tests omitidos y generación Slice 3.7.11. JDK `21.0.12`, Maven `3.9.16`. Se compiló también el adaptador contra fuentes R7 extraídas en un directorio ignorado; esa primera comprobación no empaquetó el perfil Maven R7.
 
-Compose `config --quiet` y parser de los tres scripts PowerShell: correctos. No se construyó imagen, no se levantaron servicios y no se ejecutaron pruebas unitarias, de integración, fallos ni carga. No hay cifras de throughput, latencia, speedup ni capacidad. [Protocolo experimental](../../tests/performance/README.md) indica los gates para retomar el trabajo con los cuatro integrantes.
+Continuación, 2026-11-29: reactor Maven con R7 de develop finalizó `BUILD SUCCESS`, tests Maven omitidos. Validación estática de Compose base + override anual y parser PowerShell: correctos. Nueve verificaciones offline Node pasaron (conciliación, exactitud decimal, controlador y replay SSE); usan archivos temporales/adaptadores locales, sin tráfico a servicios del equipo. La evidencia final de construcción de imagen se registra en `infra/README.md`. No se ejecutó año real, validación de fallos ni carga comparativa; no hay cifras de throughput, latencia, speedup o capacidad. Ver [herramientas experimentales](../../tests/performance/HERRAMIENTAS.md) y [gates pendientes](../../tests/performance/README.md).
 
 Referencias técnicas: [ObjectAdapter Ice 3.7](https://doc.zeroc.com/api/ice/3.7/java/com/zeroc/Ice/ObjectAdapter.html), [bloqueos y SELECT PostgreSQL](https://www.postgresql.org/docs/16/sql-select.html). Las propuestas de P2 están en `docs/specs/persona-2/`; referencias documentales a PDF/DOCX no sustituyen archivos ausentes del checkout.

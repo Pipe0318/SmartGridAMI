@@ -152,12 +152,13 @@ public final class Store {
         return result;
     }
     public Map<String, Object> message(String id) throws SQLException {
-        try (var db = open(); var statement = sql(db, "SELECT j.status,j.attempts,j.error_code,j.accepted_at,j.completed_at,r.result::text FROM p4_jobs j LEFT JOIN p4_results r ON r.job_id=j.id WHERE j.id=?", id); var rows = statement.executeQuery()) {
+        try (var db = open(); var statement = sql(db, "SELECT j.status,j.attempts,j.error_code,j.accepted_at,j.completed_at,r.result::text,j.run_id,j.kind FROM p4_jobs j LEFT JOIN p4_results r ON r.job_id=j.id WHERE j.id=?", id); var rows = statement.executeQuery()) {
             if (!rows.next()) return Map.of("status", "NOT_FOUND");
             var result = new LinkedHashMap<String, Object>();
             result.put("status", rows.getString(1)); result.put("attempts", rows.getInt(2)); result.put("errorCode", rows.getString(3));
             result.put("acceptedAt", rows.getString(4)); result.put("completedAt", rows.getString(5));
             result.put("result", rows.getString(6) == null ? null : Json.read(rows.getString(6)));
+            result.put("messageId", id); result.put("runId", rows.getString(7)); result.put("kind", rows.getString(8));
             return result;
         }
     }
