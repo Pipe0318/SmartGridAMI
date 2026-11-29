@@ -180,3 +180,148 @@ Creación inicial → P2-BOOT-01 → T00 → AT-26–28. Evidencia esperada: ár
 
 ## Trazabilidad F6
 F6 → 14 (matriz vinculante) → T00–26 → control de rutas en cada sesión y AT-26–28. P1 entrega QAW/deployment (B03/B08 según corresponda); P3/P4 acuerdan receptores y almacenamiento (B03/B06/B07); P4 dirige protocolo comparativo (B08). Las decisiones compartidas se solicitan a sus responsables; no se modifican sus archivos. F7 resuelve el contexto funcional; no se recibieron contratos Slice aprobados ni dataset.
+
+## Registro de ejecución T05 — balance energético mensual por transformador (2026-11-28)
+
+**Estado:** completada localmente bajo P2-R7-POLICY-01 v0.1 provisional. AT-14 y AT-15 se verifican con entradas sintéticas y oráculos independientes; esta evidencia no aprueba externamente las políticas ni el contrato Java. T04 conserva su estado parcial respecto a la cobertura integral AT-16, que depende de T06. T02 y T03 mantienen sus estados anteriores.
+
+**Fuentes y alcance:** se revisaron 01, 02, 05, 08, 09, 14 y 17, junto con los modelos Java, fixtures y pruebas existentes de T04. Se implementó únicamente el cálculo por transformador/mes a partir de energías mensuales ya normalizadas. No se modificó el simulador ni se implementaron consolidación de circuito, rachas, clasificación o normalización histórica.
+
+**API pública añadida:** `TransformerMonthlyBalanceCalculator.calculate(TransformerBalanceInput, TopologySnapshot, R7Policy, ZoneId)` y sobrecarga que recibe `SmartMeterPopulationEvidence` para distinguir `UNCONFIRMED` de `CONFIRMED_EMPTY`. El calculador es inmutable y no guarda estado. El primer método no toma la ausencia de filas como prueba de población vacía. Las entradas temporales usan `YearMonth` y la zona se pasa explícitamente; no se consulta la zona del host. Es una ampliación aditiva: no se cambiaron constructores ni firmas existentes de los modelos T04. `DataVersion` permanece en el sobre `R7Request`/`R7Result`; los consumidores que invoquen el cálculo por transformador deben conservar ese contexto de versión junto al balance. Esta API concreta todavía requiere revisión de P3/P4.
+
+**Reglas implementadas:** `smartKwh = Σ energía mensual de los Smart Meters esperados y observados`; `lossKwh = macroKwh − smartKwh`; con macro mayor que cero, `lossPct = 100 × lossKwh / macroKwh`. Sumas y residual conservan aritmética exacta `BigDecimal`; solo el porcentaje aplica `percentageScale` y `roundingMode` explícitos de `R7Policy`. El orden de reducción es estable. El macro cero conserva el residual y deja el porcentaje nulo; el residual negativo se conserva con flags de revisión. Faltantes, cobertura desconocida/insuficiente y límites topológicos no asignables no se convierten a cero ni producen totales oficiales. Energía o topología inválidas devuelven estado `INVALID` sin totales. Asociaciones fuera del mes o incompatibles con la entrada invalidan el balance; una sustitución temporal de macro dentro del mes queda incompleta hasta contar con energía separable. La población confirmada vacía solo produce salida diagnóstica `EMPTY_POPULATION`; la ausencia de esa evidencia permanece incompleta. Ningún estado de T05 se clasifica como normal/crítico: `classification` queda `NOT_EVALUABLE`.
+
+**Pruebas/oráculos:** `TransformerMonthlyBalanceCalculatorTest` usa `at-14-transformer-balance.properties` y `at-15-quality-boundaries.properties`, ambos fixtures sintéticos existentes de T04. AT-14: macro `1000`, consumos `450 + 350`, salida comprobada macro `1000`, Smart `800`, pérdida `200` kWh, porcentaje `20%`, estado `VALID`. AT-15: macro `0` conserva porcentaje nulo; 2 medidores esperados y 1 observado da `INCOMPLETE` y totales nulos; macro/consumo `100/120` conserva `−20 kWh`, `−20%` y revisión. Casos límite adicionales prueban energía Smart igual a cero, macro cero con consumo positivo, cobertura bajo mínimo/desconocida, macro ausente, energía negativa inválida, topología fuera/inconsistente, asociación temporal de macro, población vacía confirmada/no confirmada, redondeo configurado, versiones/períodos incompatibles y llamadas independientes concurrentes. Las respuestas numéricas esperadas no se generan invocando el calculador.
+
+**Verificación ejecutada:** `mvn -f src/analitica-comun/pom.xml clean verify` terminó `BUILD SUCCESS`, compiló 31 fuentes productivas con Java 21 y ejecutó 37 pruebas (smoke 1, dominio previo 15, fixtures previos 3, T05 18), 0 fallidas, 0 errores y 0 omitidas. Surefire reportó los mismos conteos. El árbol offline de dependencias de compilación (`mvn -o -f src/analitica-comun/pom.xml org.apache.maven.plugins:maven-dependency-plugin:3.7.0:tree -Dscope=compile`) mostró únicamente el artefacto del módulo; JUnit sigue en alcance de pruebas y no hay Ice/JDBC en dependencias productivas. El JAR contiene las clases productivas y metadatos Maven, sin clases de test ni recursos de fixtures. `git diff --check` no señaló errores de whitespace.
+
+**Propiedad y estado de criterios:** cambios limitados a `src/analitica-comun/` y `docs/specs/persona-2/`; el directorio preexistente/no rastreado `docs/enunciado parcial 2/` se dejó intacto. AT-14/15 quedan verificados localmente con política provisional. AT-16/17 y AT-12/13 permanecen pendientes. No se avanzó a T06.
+
+## Registro de ejecución T06 — balance energético mensual por circuito (2026-11-28)
+
+**Estado:** completada localmente con AT-16 verificado sobre `at-16-circuit-balance.properties`, fixture sintético de T04. La consolidación implementa la propuesta provisional de P2-R7-POLICY-01 v0.1; no implica aprobación de la frontera de circuito, de un posible macromedidor de cabecera ni de las políticas de estados/calidad. T04/T05 se consideran completos localmente para AT-14/15; T06 completa la verificación local AT-16. T02/T03 conservan sus aprobaciones externas pendientes.
+
+**API pública:** `CircuitMonthlyBalanceCalculator.calculate(CircuitBalanceInput, TopologySnapshot, R7Policy, ZoneId) -> CircuitMonthlyBalance`, más una sobrecarga `calculate(CircuitBalanceInput, R7Request)` para ligar el cálculo al sobre común de datos/topología/política. Esta sobrecarga rechaza meses fuera del rango, versiones de normalización incompatibles y filas que no pertenecen al `R7Request`. El servicio es sin estado y delega cada miembro a `TransformerMonthlyBalanceCalculator`; consolida resultados ordenados por ID de transformador. No se alteraron las firmas de `CircuitBalanceInput`, `CircuitMonthlyBalance`, `TransformerBalanceInput` ni `TransformerMonthlyBalance`.
+
+**Cálculo:** para cada transformador esperado y válido, sumar `macroKwh` y `smartKwh`; `lossKwh = Σ macroKwh − Σ smartKwh`; si la macro agregada es positiva, `lossPct = 100 × lossKwh / Σ macroKwh`. Nunca se promedian porcentajes. Una utilidad interna `BalanceMath` comparte la operación decimal con T05. `BigDecimal` suma/resta sin pérdida; solamente el porcentaje usa escala/modo explícitos de `R7Policy`. La cobertura del circuito es el mínimo de las coberturas de sus miembros, nunca su promedio.
+
+**Estados, flags y validaciones:** el conjunto esperado de transformadores debe coincidir con la pertenencia circuito-transformador en la topología suministrada; de lo contrario se devuelve `INVALID` con conflicto topológico. Un transformador esperado ausente se marca `MISSING_EXPECTED_TRANSFORMER`; miembros incompletos/empty-population, cobertura nula o inferior al mínimo hacen el circuito `INCOMPLETE` sin totales ni subtotal oficial. Un miembro inválido invalida el circuito. Flags y estados que requieran revisión se propagan; pérdidas negativas se preservan. Macro circuito cero conserva pérdida absoluta y porcentaje nulo. Si un miembro tiene macro cero pero el circuito agregado tiene macro positiva, el resultado queda `REVIEW_REQUIRED` y `NOT_EVALUABLE` para no ocultar la condición no evaluable del miembro. Circuitos sin transformadores y sin evidencia energética quedan incompletos, no se representan como ceros medidos. El servicio requiere una sola `TopologySnapshot`, una sola `R7Policy` y un `YearMonth`; cada entrada de transformador ya valida mes/entidad. Se rechaza mezclar `normalizationPolicyVersion` entre miembros. `DataVersion` es un dato de nivel `R7Request` y no existe en `CircuitBalanceInput`; el consumidor debe conservar un único sobre de request al construir esa entrada. El modelo actual no temporaliza la relación circuito-transformador. T05 deja `BOUNDARY_UNALLOCATED` si el mismo medidor tiene varias asociaciones activas dentro de un mismo transformador/mes; cuando el cambio de transformador está delimitado y la normalización retorna una fila por asociación, P3/P4 pueden enviar cada fila a su balance por separado.
+
+**Compatibilidad externa:** se añadió `QualityFlag.MISSING_EXPECTED_TRANSFORMER` al final del enum para conservar el ordinal de los valores existentes. Es una ampliación aditiva del contrato Java y puede requerir actualizar `switch` exhaustivos, validadores o serializadores de P3/P4. No se deben serializar ordinales; la aprobación de consumidores continúa pendiente. El cálculo consume el contrato local existente y no introduce dependencias.
+
+**Pruebas y oráculos:** la prueba AT-16 carga los resultados esperados directamente de `at-16-circuit-balance.properties`: macro `4000`, consumo `3650`, pérdida `350` kWh y porcentaje `8.75%`. Los transformadores individuales son `20%` y `5%`, cuyo promedio `12.5%` se comprueba como incorrecto. La variante incompleta usa `incomplete.expected_transformer_count=2`, `incomplete.observed_transformer_count=1` y espera `INCOMPLETE`, flag de faltante y totales nulos. Se añadieron pruebas de entradas incompletas/inválidas, duplicados, topología ajena, circuito vacío, macro cero, residuales negativos, asociación temporal, mes/versiones incompatibles, cobertura, redondeo, permutación de orden y llamadas concurrentes. Los oráculos numéricos vienen del fixture o de valores explícitos calculados independientemente, no del algoritmo productivo.
+
+**Verificación ejecutada:** pruebas localizadas `mvn -f src/analitica-comun/pom.xml -Dtest=CircuitMonthlyBalanceCalculatorTest test` finalizaron `BUILD SUCCESS`, 18 pruebas, 0 fallidas, 0 errores y 0 omitidas. Una primera corrida local falló por dos errores en la preparación de los tests (valor de cobertura mal posicionado y asociaciones topológicas solapadas); se corrigió la preparación y las ejecuciones localizadas finales pasaron. La verificación final `mvn -f src/analitica-comun/pom.xml clean verify` terminó `BUILD SUCCESS`, compiló 33 fuentes con Java 21 y ejecutó 55 pruebas: smoke 1, dominio 15, fixtures sintéticos 3, T05 18 y T06 18; 0 fallidas, 0 errores y 0 omitidas. Los reportes Surefire confirman esos resultados en `src/analitica-comun/target/surefire-reports/`.
+
+`jar tf src/analitica-comun/target/analitica-comun-0.1.0-SNAPSHOT.jar` contabiliza 39 clases productivas y cero entradas de tests, fixtures, Ice o JUnit. El árbol offline `mvn -o -f src/analitica-comun/pom.xml org.apache.maven.plugins:maven-dependency-plugin:3.7.0:tree -Dscope=compile` termina `BUILD SUCCESS` y muestra únicamente el artefacto `analitica-comun`; JUnit permanece en scope de test. La inspección de fuentes productivas no encuentra referencias a Ice, JDBC/SQL, brokers, executors ni `parallelStream`. `git diff --check` termina sin errores de whitespace.
+
+**Propiedad y límites:** solo se modifican fuentes/tests de `src/analitica-comun/` y estas especificaciones propias; no se edita el simulador ni archivos de P1/P3/P4. No se implementa clasificación T07 ni normalización T08. La aprobación externa de los contratos/umbrales/calidad y la frontera de circuito siguen pendientes. No se avanzó a T07.
+
+## Registro de ejecución T07 — clasificación energética y pérdidas persistentes (2026-11-28)
+
+**Estado:** completada localmente bajo P2-R7-POLICY-01 v0.1 provisional. AT-17 queda verificado por fixtures y pruebas sintéticos; esto no aprueba los valores oficiales de umbral/duración ni el contrato Java de consumo. T08 no se inició. T02/T03 conservan sus estados de aprobación externa pendientes.
+
+**Archivos de T07:** se agregó `src/analitica-comun/src/main/java/edu/icesi/smartgrid/ami/analitica/r7/EnergyClassificationService.java`, `src/analitica-comun/src/test/java/edu/icesi/smartgrid/ami/analitica/r7/EnergyClassificationServiceTest.java` y el fixture sintético `src/analitica-comun/src/test/resources/fixtures/r7/at-17-energy-classification.properties`. Se actualizaron la trazabilidad T07 en `08-tasks.md`, los criterios/evidencia en `09-testing.md`, este registro, el alcance de clasificación en `05-analitica-r7.md` y la matriz/registro de política en `17-politica-analitica-r7.md`.
+
+**API y comportamiento:** `EnergyClassificationService.classify(R7Result, R7Request) -> R7Result` clasifica independientemente las series de transformadores y circuitos mediante una rutina común. Compara `100 × lossKwh` contra `lossThresholdPct × macroKwh` sin división ni redondeo, con igualdad inclusiva. Al recorrer el rango completo, inserta los meses ausentes como `INCOMPLETE`, `COVERAGE_UNKNOWN`, `NOT_EVALUABLE`; los faltantes, estados incompletos/inválidos, macro cero, residual negativo, flags de revisión o una clasificación anterior no continúan una racha. `NORMAL` reinicia; `WATCH` indica un mes sobre el umbral antes de completar K; al alcanzar K y en meses altos posteriores se retorna `CRITICAL`. Diciembre/enero son consecutivos si ambos son evaluables. Los datos y flags de entrada se copian sin cambios; solo se reemplaza la clasificación.
+
+El servicio comprueba que resultado y request compartan versiones de datos, topología, normalización y política, así como rango y zona. Usa las entidades del snapshot topológico para completar meses incluso en series parcialmente ausentes; rechaza balances de entidades desconocidas o con asociación transformer/circuito incompatible. Un `R7Result` porta una sola versión de datos a nivel de sobre; los modelos mensuales no declaran versiones individuales. No se añadieron estados ni flags al enum existentes.
+
+**Oráculos/pruebas:** `at-17-energy-classification.properties` identifica sus entradas como sintéticas. Con umbral de prueba `15%` y K=3 espera, para 20%, 15%, 16%, enero ausente, 18%, 14%, 15%: `WATCH, WATCH, CRITICAL, NOT_EVALUABLE, WATCH, NORMAL, WATCH`. Las pruebas incluyen igualdad inclusiva, debajo/encima, racha K y mayor a K, interrupción normal, ausencia y cambio de año, invalid/incomplete/zero macro/residuo negativo, duplicados, orden, mezcla de entidades, incompatibilidad de versiones, clasificación separada de transformador/circuito, varias políticas, comparación de precisión y 20 invocaciones concurrentes deterministas.
+
+**Comandos y resultados reales:**
+
+- `mvn -f src/analitica-comun/pom.xml -Dtest=EnergyClassificationServiceTest test` — `BUILD SUCCESS`, 17 pruebas, 0 fallidas, 0 errores, 0 omitidas.
+- `mvn -f src/analitica-comun/pom.xml clean verify` — `BUILD SUCCESS`, 72 pruebas totales (55 anteriores más T07: smoke 1, dominio 15, fixtures 3, T05 18, T06 18, T07 17), 0 fallidas, 0 errores, 0 omitidas.
+- Reportes `src/analitica-comun/target/surefire-reports/TEST-*.xml` — suites y conteos coinciden con la consola.
+- `jar tf src/analitica-comun/target/analitica-comun-0.1.0-SNAPSHOT.jar` — 53 entradas, 40 clases; 0 entradas de test, fixtures, Ice o JUnit.
+- `mvn -o -f src/analitica-comun/pom.xml org.apache.maven.plugins:maven-dependency-plugin:3.7.0:tree -Dscope=compile` — `BUILD SUCCESS`; el árbol productivo solo incluye el artefacto del módulo. JUnit permanece en `test`.
+- `git diff --check` — sin errores de whitespace (Git mostró avisos de conversión LF/CRLF, no fallos).
+
+**Propiedad/impacto externo:** los archivos agregados/modificados de esta entrega pertenecen a `src/analitica-comun/` y `docs/specs/persona-2/`. Se dejó intacto el directorio no rastreado y preexistente `docs/enunciado parcial 2/`; no se modificaron simulador, archivos globales, P1, P3 o P4. P3/P4 deberán revisar la nueva API pública y consumir clasificación únicamente después de reunir la serie mensual completa por entidad; P4 mantiene la responsabilidad de orquestar particiones. El núcleo no crea hilos ni dependencias de infraestructura. Las aprobaciones externas y la validación con dataset real continúan pendientes.
+
+
+## Registro de ejecucion T08 — normalizacion mensual R7 (2026-11-28)
+
+**Estado:** parcial. Se implemento y verifico localmente la normalizacion fuente-neutral usando observaciones sinteticas con semantica declarada. B04 (perfil real del CSV), aprobacion de la nueva API por P3/P4 y baseline de AT-18 en los consumidores siguen pendientes. No se importo ni se supuso esquema del dataset.
+
+**Fuentes revisadas:** 01-constitution, 02-spec, 04-dataset-anual, 05-analitica-r7, 08-tasks, 09-testing, 10-pendientes-trazabilidad, 14-ownership-handoffs, 17-politica-analitica-r7, mas inventario de clases y servicios R7 existentes.
+
+**Archivos propios T08:**
+- Nuevos modelos/API: `EnergyObservation`, `EnergySourceUnit`, `NormalizationStrategy`, `CounterReadingPhase`, `CounterTransitionKind`, `CumulativeReading`, `IntervalEnergy`, `PowerInterval`, `PowerSample`, `MonthlyAggregate`, `PowerIntegrationMethod`, `CounterRolloverPolicy`, `PowerSamplingPolicy`, `EnergyNormalizationPolicy`, `NormalizationRequest`, `NormalizationRejectionReason`, `RejectedObservation`, `NormalizationResult`.
+- Nuevo servicio puro: `MonthlyEnergyNormalizer`.
+- Ajustes compatibles en dominio: `NormalizationResult` ahora porta razones de rechazo de particion; `QualityFlag` agrega `SOURCE_SEMANTICS_UNRESOLVED`; `DomainValidation` y el validador de entradas T05 reconocen esa flag como estado invalido. No se cambia la regla topologica T05: si un Smart Meter tiene varias asociaciones activas dentro del mismo transformador/mes, conserva `BOUNDARY_UNALLOCATED`; si cambia de transformador, la normalizacion produce una fila por asociacion que P3/P4 deben enrutar al balance correspondiente.
+- Pruebas: `MonthlyEnergyNormalizerTest`; fixtures sinteticos `at-12-13-monthly-normalization.properties` y `r7-normalization-end-to-end.properties`.
+- Documentacion: 05, 08, 09, 10 y 17 de las especificaciones propias.
+
+**Semanticas soportadas:**
+- Contador: diferencia de registros ordenados con anclas exactas del mes y evidencia `CONTINUOUS`; el registro no se suma. Disminucion sin prueba -> incompleto/no evaluable. Reset solo se segmenta con fases explicitas BEFORE_RESET/AFTER_RESET en el mismo instante. Rollover solo si hay modulo/count explicitos y lecturas dentro del modulo.
+- Intervalos de energia: dedupe logico de duplicado identico; solapamiento contradictorio invalido. No se corta intervalo que cruce mes/asociacion.
+- Intervalo de potencia media: `kW x duracion`; W y Wh convierten exactamente a kW/kWh.
+- Muestras: LEFT_HOLD o interpolacion lineal y `maximumSampleGap` versionados y obligatorios; integra solo segmentos entre muestras aceptadas (sin extrapolacion). El modelo de interpolacion permite integrar en limite de mes/asociacion usando la curva declarada.
+- Agregado mensual: requiere `complete=true`, mes solicitado y una unica asociacion activa a traves de todo el mes; si la topologia cambia, no clona ni distribuye el agregado.
+- Todas las operaciones de energia usan `BigDecimal`; integracion/division de duracion no terminante usa DECIMAL128. Mes calendario es semiabierto y se deriva de `YearMonth` en `ZoneId` explicita.
+
+**Pruebas/oraculos independientes:** 22 pruebas nuevas. AT-12 `1000 -> 1120` en limites exactos = `120 kWh`; cero medido queda `VALID` con cero. Casos incluyen diciembre/enero, febrero bisiesto y zona, orden, duplicados, faltantes, decremento desconocido, reset segmentado = `50 kWh`, rollover declarado = `30 kWh` y rollover sin modulo = invalido, energia negativa, unidad distinta, cobertura parcial, mes/asociacion, intervalos solapados, agregado incompleto, muestras `LEFT_HOLD` y lineal, gap excedido, oraculo de integracion DECIMAL128 `1 kW x 20 min = 0.3333333333333333333333333333333333 kWh`, aislamiento por dispositivo y llamadas concurrentes independientes. La prueba integral usa `1000/800 -> 200 kWh, 20%` y APIs T05/T06/T07 con parametros de prueba no oficiales.
+
+**Condiciones para P3/P4:** ejecutar particiones de un dispositivo/mes con identidad, DataVersion, NormalizationPolicyVersion, TopologyVersion y zona estables; proporcionar semantica y unidad explicitas; enviar lecturas exactas al inicio/fin del mes y de cada cambio de asociacion cuando se use contador; para muestras de potencia aportar una lectura que cierre cada segmento y respetar el gap maximo; procesar boundary anchors sin contarlos dos veces en el mes vecino. No combinar versiones en una salida. El nucleo retorna resultados deterministas, no crea hilos y no carga el año entero.
+
+**Limites y bloqueos:** no hay perfil real CSV, por lo que no se sabe que estrategia, unidad, cadencia, zona, reinicios ni topologia efectiva aplicar. Los resets se aceptan solo en la forma expresa modelada; cualquier otro reset/evento exige confirmacion de fuente y produce incompleto. La salida puede generar varias filas si el mismo dispositivo cambia de asociacion; P3/P4 deben separar filas por asociacion y transformer/mes. El cambio dentro del mismo transformador queda `BOUNDARY_UNALLOCATED` en T05 porque el contrato admite una fila por Smart Meter. T05 sigue teniendo una sola entrada macro mensual por transformador y no suma macromedidores reemplazados durante el mes; esa situacion queda fuera de balance completo y requiere ampliacion contractual de consumidor, no se oculta en normalizacion.
+
+**Verificaciones obligatorias:**
+- `mvn -f src/analitica-comun/pom.xml clean verify` — `BUILD SUCCESS`; 94 pruebas totales, 0 fallidas, 0 errores, 0 omitidas; compilación `javac --release 21`. Surefire: smoke 1, T06 18, T07 17, T08 22, dominio 15, fixtures 3 y T05 18.
+- Surefire `TEST-*.xml` — 7 suites, 94 tests, 0 failures, 0 errors, 0 skipped; el parseo XML coincide con Maven.
+- JAR: 64 clases productivas (77 entradas en total), sin tests/fixtures/JUnit/Ice. `mvn -o -f src/analitica-comun/pom.xml org.apache.maven.plugins:maven-dependency-plugin:3.7.0:tree -Dscope=compile` — `BUILD SUCCESS`, sin dependencias de compilación externas. `git diff --check` — sin errores; auditoría Git limita los cambios propios a `src/analitica-comun/` y `docs/specs/persona-2/`.
+
+**Propiedad:** se limita a `src/analitica-comun/` y `docs/specs/persona-2/`. Se verifico que no haya archivos T08 en simulador, scripts/datos, contratos globales ni rutas de P1/P3/P4. El directorio preexistente `docs/enunciado parcial 2/` no es un cambio T08.
+
+
+## Verificacion posterior a REM-01 — 2026-11-28
+
+**Alcance y evidencia.** Solo se ejecuto REM-01 para AUD-01–04. Las reproducciones anteriores a cada fix y sus salidas se resumen en `auditoria/09-remediacion-funcional.md`; los ocho informes 01–08 se mantienen como evidencia historica, sin editar. No se ejecutaron REM-02 ni T09. PERF-01–05 siguen abiertos; no se declara superado el Quality Gate general.
+
+**Build y regresiones:**
+
+```text
+mvn -f src/analitica-comun/pom.xml clean verify
+BUILD SUCCESS
+Tests run: 100, Failures: 0, Errors: 0, Skipped: 0
+```
+
+Surefire reporto 7 clases: `BootstrapSmokeTest` 1, `CircuitMonthlyBalanceCalculatorTest` 18, `EnergyClassificationServiceTest` 18, `MonthlyEnergyNormalizerTest` 23, `R7DomainTest` 19, `SyntheticR7FixtureTest` 3 y `TransformerMonthlyBalanceCalculatorTest` 18. Total 100 = las 94 previas + 6 pruebas nuevas; ninguna omitida. Se ejecutaron ademas las clases focalizadas y cada regresion antes del fix termino fallando como se documenta en 09.
+
+**Dependencias:** `mvn -f src/analitica-comun/pom.xml dependency:tree -Dverbose` termino `BUILD SUCCESS`. El arbol no contiene dependencias de compilacion/productivas; `org.junit.jupiter:junit-jupiter:5.12.2` y sus transitivas estan solamente en alcance `test`. No se anadieron dependencias para REM-01.
+
+**JAR:** se inspecciono `src/analitica-comun/target/analitica-comun-0.1.0-SNAPSHOT.jar` con `jar tf`: 80 entradas, 67 archivos `.class` (54 fuentes productivas, incluidas clases anidadas); contiene `NormalizationProvenance` y las clases R7. No contiene clases `*Test`, fixtures, JUnit ni bindings Ice. La compilacion se mantuvo en Java release 21 segun Maven.
+
+**API publica:** `javap -classpath ... -p -s` confirma que los constructores previos continuan publicados: `R7Request` de nueve argumentos y `NormalizationResult` de once argumentos, con descriptores JVM anteriores preservados. La nueva fabrica `R7Request.fromNormalizationResults(...)` esta publicada. La forma del record cambia (nuevo componente, constructor canonico y participacion en `equals`/`hashCode`/`toString`); consumidores basados en reflexion/desestructuracion o el constructor canonico completo deben recompilar/adaptarse. Se documenta migracion recomendada en `05-analitica-r7.md` y `auditoria/09-remediacion-funcional.md`. Ningun modulo P3/P4 se modifico.
+
+**Fronteras de propiedad y diff:** los cambios de este cierre estan dentro de `src/analitica-comun/` y `docs/specs/persona-2/`. `git diff --check` no reporto errores. Se revisaron `git status` y rutas diff; el archivo preexistente `docs/enunciado parcial 2/Parcial_2_SmartGrid_AMI.pdf` ya estaba fuera del alcance y no se modifico. Tampoco se modifico el simulador AMI ni otras personas. La evidencia de los cambios previos T04–T08 que ya existian en el arbol se mantiene; REM-01 no los elimino ni revirtio.
+
+**Pendientes:** B04 y B05 y la aceptacion de contrato P3/P4 continuan abiertos. `DataVersion` aun es una etiqueta declarada por el caller de la normalizacion; la procedencia interna enlaza salida y request, pero no autentica archivo o repositorio externo. El constructor legacy produce request sin procedencia verificada; integracion debe migrar a `fromNormalizationResults` para obtener esa garantia. PERF-01–05 son pendientes relevantes para el gate global.
+
+## Verificación posterior a REM-02 — PERF-01 a PERF-05 (2026-11-28)
+
+**Alcance:** optimizaciones locales de la biblioteca R7 con la política provisional sin cambios. `auditoria/10-remediacion-rendimiento.md` detalla causa, estrategia, complejidad, estructura/memoria, pruebas, API, consumidores y limitaciones. PERF-01–05 quedan corregidos localmente. AUD-05, B04/B05, aceptación de P3/P4 y las pruebas anuales reales siguen pendientes; el Quality Gate general permanece abierto. No se ejecutaron REM-03 ni T09.
+
+**Verificación limpia real:**
+
+```text
+mvn -f src/analitica-comun/pom.xml clean verify
+BUILD SUCCESS
+Tests run: 115, Failures: 0, Errors: 0, Skipped: 0
+```
+
+Surefire muestra 12 clases: `BootstrapSmokeTest` 1, `BalanceInputMembershipTest` 2, `CircuitMonthlyBalanceCalculatorTest` 18, `EnergyClassificationServiceTest` 18, `MonthlyEnergyNormalizerTest` 23, `MonthlyEnergyOverlapSweepTest` 3, `R7DomainTest` 19, `R7PartitionProcessingTest` 4, `SyntheticR7FixtureTest` 3, `TopologyIndexReuseTest` 3, `TopologyValidationEquivalenceTest` 3 y `TransformerMonthlyBalanceCalculatorTest` 18. Suma 115; las 100 anteriores siguen incluidas y no hay skips.
+
+**Complejidad y pruebas de escala sintética:** equivalencia topológica con 400 casos seeded y 2.500 asociaciones dispersas; temporalidad del índice con 900 asociaciones y 500 consultas contra un escaneo independiente; detección de solapamientos con 1.200 intervalos seeded y oráculo cuadrático de prueba; pertenencia con 5.000 dispositivos/2.500 transformadores. No se hicieron mediciones de duración, heap ni comparación entre arquitecturas. La complejidad se valida por inspección del algoritmo y las estructuras productivas.
+
+**Dependencias:** `mvn -f src/analitica-comun/pom.xml dependency:tree -Dverbose` terminó `BUILD SUCCESS`. El único artefacto raíz es `analitica-comun`; JUnit 5.12.2 y transitivas aparecen únicamente en `test`. No se incorporaron dependencias.
+
+**JAR:** `jar tf src/analitica-comun/target/analitica-comun-0.1.0-SNAPSHOT.jar` contiene 90 entradas, 77 `.class` productivas (incluidas clases anidadas), metadata Maven y ninguna clase de test, fixture, paquete JUnit o Ice. Incluye `TopologyIndex`, `R7ProcessingContext`, `R7StreamingClassifier` y los tipos de partición/cursor.
+
+**Compatibilidad API:** `javap -classpath src/analitica-comun/target/classes -p -s` confirma constructores previos de 9/10 argumentos de `R7Request` y de 9 argumentos de `NormalizationRequest`; sus descriptores JVM permanecen publicados. Los records agregan `topologyIndex` como componente/campo canónico, por lo que reflexión de componentes, igualdad/hash/toString y consumidores del constructor canónico deben recompilar/adaptarse. El informe 10 incluye la estrategia de migración. P3/P4 no se modificaron.
+
+**Regresiones funcionales:** las suites de clasificación, dominio, normalización y balances se repitieron en `clean verify`, incluidas cobertura mínima, residuo negativo, rechazo individual de potencia negativa y procedencia de AUD-01–04. No se debilitó ni deshabilitó ninguna prueba.
+
+**Propiedad y diff:** los cambios de esta remediación permanecen en `src/analitica-comun/` y `docs/specs/persona-2/`; no se tocaron simulador, raíz ni módulos P1/P3/P4. `git diff --check` se ejecutó para el árbol rastreado. La carpeta preexistente `docs/enunciado parcial 2/` se preservó. El Quality Gate general no se declara superado.

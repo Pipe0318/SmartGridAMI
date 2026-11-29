@@ -58,8 +58,54 @@ Mismo dataset, alcance, versión del núcleo y salida. Medir desde inicio de con
 
 `17-politica-analitica-r7.md` presenta oráculos sintéticos revisados por aritmética independiente, reglas para los cuatro formatos posibles, estados de calidad y clasificación configurable. Esta revisión acredita consistencia de los ejemplos documentados; no ejecuta AT-12–20 ni implementa el normalizador/calculador. AT-12/13 siguen pendientes de observaciones/dataset real; AT-14–16 quedan con oráculos matemáticos propuestos; AT-17 conserva valores de umbral/racha solo para ejemplo; AT-18–20 requieren código y/o consumidores externos. Ninguno de esos AT se marca como aprobado por T03.
 
-## Pruebas Java/Ice adicionales
+## Evidencia de ejecución T05 — balance mensual por transformador
+
+La clase `TransformerMonthlyBalanceCalculatorTest` ejercita el cálculo puro con fixtures/oráculos sintéticos existentes de T04 y parámetros de política explícitos. La ejecución `mvn -f src/analitica-comun/pom.xml clean verify` del 2026-11-28 registró 18 pruebas nuevas de T05, además de las 19 previas de smoke, dominio y fixtures: total 37, 0 fallidas, 0 errores y 0 omitidas. Los reportes Surefire registran por clase: `BootstrapSmokeTest` 1, `R7DomainTest` 15, `SyntheticR7FixtureTest` 3 y `TransformerMonthlyBalanceCalculatorTest` 18.
+
+| Criterio | Evidencia ejecutada | Estado local / límite |
+|---|---|---|
+| AT-14 | Fixture `at-14-transformer-balance.properties`: macro 1000 kWh; Smart Meters 450 + 350 kWh; resultado comprobado 800 kWh consumidos, 200 kWh de pérdida y 20% | Verificado en el cálculo local por transformador; entradas sintéticas y política provisional |
+| AT-15: macro cero | Fixture de calidad; 0/0 conserva residual 0 y porcentaje nulo, con `ZERO_MACRO_INPUT` | Verificado bajo política provisional |
+| AT-15: dato faltante | 2 Smart Meters esperados, 1 observado; estado `INCOMPLETE`, sin totales publicados ni imputación a cero | Verificado bajo política provisional |
+| AT-15: residual negativo | 100/120 produce −20 kWh y −20%, con `REVIEW_REQUIRED` y `NEGATIVE_RESIDUAL` | Verificado bajo política provisional |
+
+Casos adicionales cubren cero medido distinto de faltante, cobertura bajo mínimo y desconocida, energía inválida, topología inconsistente/fuera del mes, cambio de asociación de macromedidor, versiones/períodos incompatibles, población vacía confirmada/no confirmada, escala/redondeo explícitos y llamadas independientes concurrentes. El único paralelismo está en una prueba controlada; el núcleo no crea ejecutores ni coordina concurrencia. AT-14/15 quedan satisfechos para esta ejecución local con los oráculos disponibles, no constituyen aprobación externa de la política. Al cierre de T05, AT-16 seguía pendiente de T06; AT-17 sigue pendiente de T07.
+
+## Evidencia de ejecución T06 — balance mensual por circuito
+
+`CircuitMonthlyBalanceCalculatorTest` reutiliza `at-16-circuit-balance.properties`, el fixture sintético de T04, y verifica tanto el caso completo como la variante incompleta. `CircuitMonthlyBalanceCalculator` delega los balances de miembros a T05 y consolida los resultados; el oráculo esperado se mantiene en el fixture.
+
+| Criterio | Esperado por fixture/política | Resultado ejecutado |
+|---|---|---|
+| AT-16 completo | 4.000 kWh macro; 3.650 kWh Smart; 350 kWh pérdida; 8,75% | Coincide; estado `VALID`, clasificación `NOT_EVALUABLE` |
+| Evitar promedio incorrecto | Los transformadores dan 20% y 5%; su promedio incorrecto sería 12,5% | El cálculo retorna 8,75%, calculado sobre las energías agregadas |
+| AT-16 incompleto | 2 transformadores esperados, 1 observado; no balance completo | `INCOMPLETE`, flag `MISSING_EXPECTED_TRANSFORMER`, totales nulos |
+
+Los otros 16 casos cubren estados incompletos e inválidos de miembros, entradas/transformadores duplicados, pertenencia topológica errónea, circuito sin transformadores, macro cero, pérdida negativa, residual negativo de un miembro compensado por otro, cambios temporales de asociación, períodos/versiones de normalización y el sobre `R7Request`, cobertura insuficiente, escala/redondeo explícitos, orden de entrada y llamadas concurrentes independientes. Se conservan todas las flags de calidad y la clasificación queda `NOT_EVALUABLE`. La flag nueva `MISSING_EXPECTED_TRANSFORMER` se agregó al final del enum para no desplazar los ordinales existentes; los consumidores deben usar nombres simbólicos y revisar el cambio antes de congelar el contrato.
+
+`mvn -f src/analitica-comun/pom.xml clean verify` ejecuta Surefire con 55 pruebas en total (37 anteriores y 18 de T06), sin fallos ni omitidas, según la verificación registrada en `10-pendientes-trazabilidad.md`. AT-16 queda verificado localmente con datos sintéticos y la política provisional; la fórmula de circuito y su frontera física siguen pendientes de aprobación externa.
+
+## Evidencia de ejecución T07 — clasificación energética y rachas
+
+`EnergyClassificationService.classify(R7Result, R7Request)` clasifica por separado las series de transformadores y circuitos usando el mismo algoritmo cronológico. El request aporta la política, población topológica, rango y versiones esperadas. El servicio retorna un nuevo `R7Result`; conserva energías, estados y flags de las filas originales. Para cada entidad de la topología materializa todos los meses del rango; un mes faltante queda `INCOMPLETE`/`NOT_EVALUABLE` con `COVERAGE_UNKNOWN` y reinicia la racha. Las filas ajenas a la topología y los sobres con versiones incompatibles se rechazan.
+
+El fixture `at-17-energy-classification.properties` está marcado sintético. Su oráculo independiente usa umbral `15%` y racha `3` únicamente como parámetros de prueba: octubre 2025 `20%` → `WATCH`; noviembre `15%` → `WATCH`; diciembre `16%` → `CRITICAL`; enero 2026 ausente → `NOT_EVALUABLE`; febrero `18%` → `WATCH`; marzo `14%` → `NORMAL`; abril `15%` → `WATCH`. La secuencia verifica igualdad inclusiva, continuidad diciembre–enero cuando ambos meses son evaluables, hueco, reinicio y retorno a normal.
+
+| Criterio | Evidencia | Resultado |
+|---|---|---|
+| AT-17: `20, 15, 16` con hueco posterior | Fixture independiente; secuencia probada tanto para transformador como para circuito | `WATCH, WATCH, CRITICAL, NOT_EVALUABLE`; la serie se reinicia y el siguiente mes alto es `WATCH` |
+| Umbral inferior/igual/superior y duración exacta/mayor | Casos JUnit con valores bajo, igual y sobre el umbral; K=3 y cuatro meses consecutivos | Bajo → `NORMAL`; igualdad se cuenta; K y meses posteriores → `CRITICAL` |
+| Interrupción, año, faltantes e inválidos | Casos para mes normal, diciembre/enero, mes ausente, `INCOMPLETE`, `INVALID`, macro cero y residual negativo | Los periodos no evaluables nunca se vuelven normales/críticos y rompen rachas |
+| Precisión del límite | Macro `3`, pérdida `1`, porcentaje presentado `33.333333%`, umbral `33.3333333%` | `CRITICAL` con K=1 porque `100 >= 99.9999999`; no se usa el porcentaje redondeado |
+| Identidad/versiones/orden/estado compartido | Duplicados y entidades topológicas ajenas rechazados; versiones de datos, política, topología y normalización comprobadas; orden permutado; 20 llamadas concurrentes | Rechazo determinista, mismo resultado y sin modificación de balances originales |
+
+`mvn -f src/analitica-comun/pom.xml clean verify` finalizó `BUILD SUCCESS`: 72 pruebas totales, 0 fallidas, 0 errores y 0 omitidas. Las 55 pruebas de T00/T04–T06 siguen pasando. Surefire: smoke 1, dominio 15, fixtures 3, T05 18, T06 18 y T07 17. El JAR contiene 40 clases productivas y cero entradas de pruebas, fixtures, Ice o JUnit. El árbol de dependencias de compilación no contiene dependencias externas; JUnit permanece en alcance de pruebas. La inspección confirma que el clasificador no añade paralelismo ni dependencias de infraestructura.
+
+AT-17 queda verificado localmente con datos sintéticos bajo P2-R7-POLICY-01 v0.1. No quedan aprobados el umbral/duración oficiales ni el contrato público Java; la clasificación es un indicador R7 y no prueba definitiva de fraude.
+
 Preferir JUnit en la versión del repo; no agregar otro framework sin coordinación.
+
+## Pruebas Java/Ice adicionales
 
 | ID | Preparación y acción | Aceptación |
 |---|---|---|
@@ -104,3 +150,54 @@ Los runs deben registrar dispositivos activos por perfil, cadencia configurada, 
 | AT-24 | Pruebas locales observan `InvocationTimeoutException`, conexión a servidor detenido y recibos de estados provisionales | Parcial: no verifica retry/deduplicación aprobados ni respuesta perdida tras efecto remoto |
 
 `mvn -f src/simulador-ami/pom.xml clean verify` terminó `BUILD SUCCESS`. Surefire: `BootstrapSmokeTest` 1 y `ContractFixtureValidatorTest` 13; total 14, 0 failures, 0 errors, 0 skipped. Failsafe: `IceContractIT` 6, 0 failures, 0 errors, 0 skipped. No hubo pruebas omitidas. El build creó el JAR de módulo y el chequeo de su contenido encontró cero bindings/propuestas o clases de test.
+
+
+## Evidencia de ejecucion T08 — normalizacion mensual historica (2026-11-28)
+
+**Estado:** implementacion y verificacion local sobre semanticas de fuente explicitas y fixtures sinteticos. T08 permanece parcial en el backlog: B04 (CSV real y su semantica) y el baseline secuencial/distribuido de AT-18 requieren evidencia externa de P3/P4. P2 no invento columnas ni afirmo compatibilidad con el dataset docente.
+
+**API:** `MonthlyEnergyNormalizer.normalize(NormalizationRequest)` trabaja con una sola identidad de dispositivo y un `YearMonth`; la entrada inmutable incluye `DataVersion`, `ZoneId`, instantanea/version de topologia, `R7Policy`, estrategia/unidad/version de normalizacion y una lista acotada de observaciones, incluidos los anclajes de frontera necesarios. El resultado incluye versiones, filas `MonthlyEnergy` por asociacion, cobertura, estado, flags, rechazos y conteos. El normalizador no retiene estado entre llamadas ni conoce archivos, bases de datos, transporte o ejecucion.
+
+**Estrategias verificadas:** contador acumulado por diferencias entre lecturas (nunca suma registros); energia por intervalos unicos completamente contenidos y asociados; potencia media por `kW x horas`; muestras de potencia mediante integracion `LEFT_HOLD` o lineal solo con metodo y gap maximo explicitos; agregado mensual solo si se declara completo y la asociacion cubre el mes entero. Wh/W a kWh/kW se convierten sin perdida decimal. Integracion no terminante usa `MathContext.DECIMAL128`. Los segmentos de muestras se integran segun la curva explicita en limites de mes/asociacion; no se extrapola fuera del intervalo entre muestras.
+
+**Entradas y oraculos independientes:** `at-12-13-monthly-normalization.properties` y `r7-normalization-end-to-end.properties` estan declarados sinteticos. AT-12: contador `1000` al inicio de enero y `1120` al inicio de febrero -> `120 kWh`, cobertura `1`. Casos adicionales: cero medido, diciembre/enero, febrero bisiesto en `America/New_York`, datos desordenados, duplicado identico/conflictivo, falta de frontera, decremento sin prueba, reset explicito segmentado (`(120-100)+(30-0)=50 kWh`), rollover con modulo declarado (`1000-990+20=30 kWh`), cruce de mes/asociacion, solapamiento, negativos, unidad incompatible, agregado incompleto, cadencia excedida y metodos `LEFT_HOLD`/lineal, dispositivo separado e integracion DECIMAL128 (`1 kW x 20 min = 0.3333333333333333333333333333333333 kWh`).
+
+**Flujo integral:** los agregados sinteticos de `1000 kWh` macro y `800 kWh` Smart Meter se normalizan y se pasan por las APIs existentes de T05, T06 y T07. Oraculo independiente: perdida por transformador y circuito `200 kWh`, porcentaje `20%`; con umbral `15%` y K=1 unicamente como politica del fixture, ambas clasificaciones resultan `CRITICAL`. No se duplicaron los algoritmos de balance ni clasificacion.
+
+| Criterio | Evidencia ejecutada | Estado demostrable |
+|---|---|---|
+| AT-12 | JUnit `at12UsesCounterDifferencesAtExactMonthBoundaries`; fixture de frontera exacta | Verificado localmente con fixture sintetico; no valida fuente docente |
+| AT-13 | Reset/decremento, cobertura/frontera, duplicado exacto/conflictivo, intervalo solapado, falta sin imputacion | Verificado para estos casos sinteticos; semantica real de resets/cadencia sigue pendiente de B04 |
+| AT-18 | Aislamiento de compilacion del nucleo y prueba extremo a extremo en la misma biblioteca | Solo evidencia local; baseline en procesos/arquitecturas P3/P4 no ejecutado |
+| AT-19 | Oraculos fixture independientes, particion por dispositivo, orden determinista, anos/fronteras y flujo T05-T07 | Verificado localmente para los casos incluidos; no representa validacion anual real |
+
+**Verificacion real:** `mvn -f src/analitica-comun/pom.xml clean verify` termino `BUILD SUCCESS` con 94 pruebas totales: smoke 1, T06 18, T07 17, T08 22, dominio 15, fixtures 3 y T05 18; 0 fallidas, 0 errores y 0 omitidas. Los 7 reportes Surefire XML concuerdan. El JAR productivo, grafo de dependencias, escaneo de infraestructura y auditoria Git se registran en `10-pendientes-trazabilidad.md`.
+
+## Evidencia de remediación REM-01 — AUD-01 a AUD-04 (2026-11-28)
+
+Se conservaron las pruebas existentes y se agregaron regresiones sin deshabilitar ni relajar aserciones.
+
+| Hallazgo | Regresión y fallo observado antes de la corrección | Verificación focalizada posterior |
+|---|---|---|
+| AUD-01 | `EnergyClassificationServiceTest#minimumCoverageIsRequiredForTransformerAndCircuitClassificationAndResetsStreaks`: `BUILD FAILURE`; cobertura `0.89` fue `WATCH` y extendió la racha. | `EnergyClassificationServiceTest`: 18 pruebas, 0 fallidas, 0 errores, 0 omitidas. Comprueba bajo/igual/sobre mínimo, desconocida, transformador/circuito y reinicio. |
+| AUD-02 | `R7DomainTest`: `BUILD FAILURE`, 2 métodos; ambos modelos públicos admitían estado contradictorio `VALID/NORMAL` para residual negativo y macro cero negativo sin flag requerida. | `R7DomainTest`, `TransformerMonthlyBalanceCalculatorTest`, `CircuitMonthlyBalanceCalculatorTest`: 52 pruebas, 0 fallidas, 0 errores, 0 omitidas. La prueba de transformador se repitió después de reforzar flags: 18 pruebas, 0 fallidas, 0 errores, 0 omitidas. |
+| AUD-03 | `MonthlyEnergyNormalizerTest#negativePowerSamplesAreRejectedByTheirOwnRecordBeforePairIntegration`: `BUILD FAILURE`; muestra negativa aislada produjo `INCOMPLETE` en lugar de `INVALID` con rechazo exacto. | `MonthlyEnergyNormalizerTest`: 23 pruebas, 0 fallidas, 0 errores, 0 omitidas. Casos de negativa aislada, lado izquierdo/derecho y consecutivas. |
+| AUD-04 | `R7DomainTest#recommendedRequestPathMustRejectPartitionsFromDifferentDataVersions`: `BUILD FAILURE`; no había ruta de construcción que recibiera sobres y comprobara procedencia; el request de filas aplanadas no podía detectar la mezcla. | `R7DomainTest,MonthlyEnergyNormalizerTest`: 42 pruebas, 0 fallidas, 0 errores, 0 omitidas. Incluye versiones iguales/diferentes y topología, política, período, token ausente, alterado y datos sin procedencia. |
+
+El registro íntegro de causa raíz, cambios, impacto y límites se encuentra en `auditoria/09-remediacion-funcional.md`. La verificación limpia final posterior a REM-01 terminó `BUILD SUCCESS`: 100 pruebas (94 anteriores + 6 nuevas), 0 fallidas, 0 errores y 0 omitidas. El desglose Surefire, JAR, API pública, árbol de dependencias y límites de propiedad están en `10-pendientes-trazabilidad.md`.
+
+## Evidencia de remediación REM-02 — PERF-01 a PERF-05 (2026-11-28)
+
+Las optimizaciones se verificaron una por una. Los oráculos topológicos y de intervalos son independientes del algoritmo optimizado; los casos de pertenencia conservaron los mismos rechazos antes y después, y la mejora se demuestra por estructuras/recorridos del código, sin afirmar tiempos ni consumo de memoria medidos.
+
+| Optimización | Evidencia previa y focalizada posterior |
+|---|---|
+| PERF-01 | Antes: `TopologyValidationEquivalenceTest` pasó 3 casos con la validación por pares. Después: la misma suite pasó 3 casos contra el oráculo independiente (400 snapshots generados con semilla fija y topología dispersa de 2.500 asociaciones); `R7DomainTest` también pasó. |
+| PERF-02 | Antes: la prueba de contrato falló porque `R7Request` no exponía un índice reutilizable. Después: `TopologyIndexReuseTest` pasó 3 casos, incluido contraste independiente de 500 ventanas sobre 900 asociaciones temporales; las suites de normalización, balances y clasificación pasaron con el índice compartido. |
+| PERF-03 | Antes: solo existían las rutas por `R7Request`/`R7Result` que materializan filas y series del rango; no había un contrato incremental que conservara el contexto. Se usó el flujo integral como oráculo funcional. Después: `R7PartitionProcessingTest` pasó 4 casos: igualdad integral/particionado, orden de entrada, versiones incompatibles/procedencia ausente, hueco mensual y 24 cálculos concurrentes independientes. |
+| PERF-04 | Antes: el oráculo de pares pasó 3 casos con el detector cuadrático. Después: la misma suite pasó 3 casos con barrido, incluyendo componentes anidados/en cadena, orden aleatorio y 1.200 intervalos generados con semilla fija; también pasaron las 23 pruebas existentes de normalización. |
+| PERF-05 | Antes y después: `BalanceInputMembershipTest` pasó 2 casos semánticos (5.000 Smart Meters esperados y 2.500 transformadores esperados), incluyendo duplicados, entradas inesperadas, inmutabilidad y orden. El cambio reemplaza `List.contains` repetido por una sola construcción de `HashSet`. |
+
+**Verificación limpia:** `mvn -f src/analitica-comun/pom.xml clean verify` — `BUILD SUCCESS`, 115 pruebas; 0 fallidas, 0 errores y 0 omitidas. Las 100 anteriores siguen incluidas y se agregaron 15: `BalanceInputMembershipTest` (2), `MonthlyEnergyOverlapSweepTest` (3), `R7PartitionProcessingTest` (4), `TopologyIndexReuseTest` (3) y `TopologyValidationEquivalenceTest` (3). El informe `auditoria/10-remediacion-rendimiento.md` contiene el desglose final.
+
+La clasificación batch conserva la lógica de REM-01 (cobertura conocida y suficiente, pérdidas negativas de revisión y `BigDecimal` sin redondeo previo). Las pruebas de precisión decimal y concurrencia existentes siguen en las suites normales. El detalle de complejidad, coste estructural de memoria, API, impacto P3/P4 y limitaciones está en `auditoria/10-remediacion-rendimiento.md`. No se ejecutaron benchmarks comparativos monolito/distribuido.
