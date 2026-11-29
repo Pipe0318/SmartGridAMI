@@ -11,6 +11,13 @@ module p4v1 {
         string reportedAt; string reportKind;
     };
     struct Receipt { string messageId; string status; string acknowledgementLevel; string reasonCode; };
+    struct Task { bool present; string id; string run; string kind; string payload; string token; int attempts; };
+    interface WorkCoordinator {
+        Task claim(string queue);
+        bool renew(Task task);
+        bool complete(Task task, string result, bool notify);
+        void fail(Task task, bool permanent, string code);
+    };
     interface Ingestion {
         Receipt receiveTelemetry(Telemetry payload, Metadata metadata);
         Receipt receiveFieldReport(FieldReport payload, Metadata metadata);

@@ -1,5 +1,5 @@
 param(
-    [string]$AnalyticsRef = '5ecdd78bededacabb65b842d50b7ca977ceb326e'
+    [string]$AnalyticsRef = '316db5c7224875f42b53aaebde6a4e2849048825'
 )
 $ErrorActionPreference = 'Stop'
 $p4Root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path

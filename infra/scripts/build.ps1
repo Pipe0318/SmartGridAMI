@@ -1,4 +1,4 @@
-param([switch]$WithR7, [string]$AnalyticsRef = '5ecdd78bededacabb65b842d50b7ca977ceb326e', [switch]$PackageOnly)
+param([switch]$WithR7, [string]$AnalyticsRef = '316db5c7224875f42b53aaebde6a4e2849048825', [switch]$PackageOnly)
 $ErrorActionPreference = 'Stop'
 $p4Root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $p4Pom = Join-Path $p4Root 'src/arquitectura-distribuida/pom.xml'
