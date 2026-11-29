@@ -1,0 +1,17 @@
+{
+  "description": "Fixture sintético mensual ya normalizado. No es dataset docente ni política oficial. Los valores esperados se calcularon aritméticamente.",
+  "policy": {"loss_threshold_pct": 15, "consecutive_months": 3},
+  "topology": {"circuit_id": "C1", "transformers": [{"transformer_id": "T1", "macro_id": "M1", "smart_ids": ["S1", "S2"]}, {"transformer_id": "T2", "macro_id": "M2", "smart_ids": ["S3"]}]},
+  "monthly_energy": [{"month":"2026-01","M1":1000,"S1":450,"S2":350,"M2":3000,"S3":2850}],
+  "expected_balances": [
+    {"entity_id":"T1","month":"2026-01","macro_kwh":1000,"smart_kwh":800,"loss_kwh":200,"loss_pct":20},
+    {"entity_id":"T2","month":"2026-01","macro_kwh":3000,"smart_kwh":2850,"loss_kwh":150,"loss_pct":5},
+    {"entity_id":"C1","month":"2026-01","macro_kwh":4000,"smart_kwh":3650,"loss_kwh":350,"loss_pct":8.75}
+  ],
+  "classification_case": {"months":["2026-01","2026-02","2026-03","2026-04","2026-05"],"loss_pct":[20,15,16,null,18],"expected":["WATCH","WATCH","CRITICAL","NOT_EVALUABLE","WATCH"]},
+  "edge_cases": [
+    {"case":"zero_macro","macro_kwh":0,"smart_kwh":0,"expected_loss_kwh":0,"expected_loss_pct":null,"expected_quality":"ZERO_INPUT"},
+    {"case":"missing_smart","macro_kwh":1000,"smart_kwh":null,"expected_loss_kwh":null,"expected_loss_pct":null,"expected_quality":"INCOMPLETE"},
+    {"case":"negative_residual","macro_kwh":100,"smart_kwh":120,"expected_loss_kwh":-20,"expected_loss_pct":-20,"expected_flag":"NEGATIVE_RESIDUAL"}
+  ]
+}

@@ -1,0 +1,11 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {FixtureProvider,filterGrid,summarize,project,metersFor,illustrativeBalance,escapeHtml} from '../public/data.js';
+const snapshot=await new FixtureProvider().snapshot();
+test('fixture no depende de una api y no se comparte mutable',async()=>{const a=await new FixtureProvider().snapshot();a.transformers.pop();assert.equal((await new FixtureProvider().snapshot()).transformers.length,9);});
+test('filtro por zona y circuito',()=>assert.deepEqual(filterGrid(snapshot.transformers,{zone:'Centro',circuit:'CT-03'}).map(x=>x.id),['TR-201','TR-202']));
+test('busqueda sin distincion de mayusculas',()=>assert.equal(filterGrid(snapshot.transformers,{query:' tr-203 '})[0].id,'TR-203'));
+test('filtro combinado vacio',()=>assert.equal(filterGrid(snapshot.transformers,{zone:'Norte',state:'POWER_OUTAGE'}).length,0));
+test('resumen no cuenta desconocido como normal',()=>{const s=summarize(snapshot.transformers);assert.equal(s.transformers,9);assert.equal(s.counts.NORMAL,5);assert.equal(s.counts.UNKNOWN,1);assert.equal(s.circuits,6);assert.equal(s.meters,21);});
+test('coordenadas dentro del esquema',()=>{for(const t of snapshot.transformers){const p=project(t.lat,t.lon);assert.ok(p.x>=0&&p.x<=620&&p.y>=0&&p.y<=410);}});
+test('medidores de detalle',()=>assert.equal(metersFor(snapshot.transformers[0]).length,3));
+test('diferencia ilustrativa y division por cero',()=>{assert.equal(illustrativeBalance({injected:100,consumed:80}).percent,20);assert.equal(illustrativeBalance({injected:0,consumed:0}).percent,null);});
+test('escapa texto de presentacion',()=>assert.equal(escapeHtml('<script>"&'), '&lt;script&gt;&quot;&amp;'));

@@ -1,0 +1,17 @@
+{
+  "metadata": {
+    "message_id": "run-demo:SM-001:3",
+    "run_id": "run-demo",
+    "source_kind": "SMART_METER",
+    "sequence_number": 3
+  },
+  "payload": {
+    "meter_id": "SM-001",
+    "transformer_id": "T-001",
+    "timestamp": "2026-02-30 10:00:00",
+    "voltage_rms": 120.0,
+    "active_power": 1.2,
+    "cumulative_kwh": 135.4,
+    "event_code": "NORMAL"
+  }
+}
