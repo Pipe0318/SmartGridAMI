@@ -43,7 +43,9 @@ import edu.icesi.smartgrid.ami.simulador.scenario.FieldReportGenerator;
 import edu.icesi.smartgrid.ami.simulador.topology.TopologySnapshot;
 import edu.icesi.smartgrid.ami.simulador.transport.BoundedAttemptRegistry;
 import edu.icesi.smartgrid.ami.simulador.transport.IceClientConfiguration;
+import edu.icesi.smartgrid.ami.simulador.transport.ProvisionalIceTransportAdapter;
 import edu.icesi.smartgrid.ami.simulador.transport.TransportResult;
+import edu.icesi.smartgrid.ami.simulador.transport.TransportEnvelope;
 import edu.icesi.smartgrid.ami.simulador.transport.TransportEmissionHandler;
 import java.math.BigDecimal;
 import java.time.Duration;
@@ -443,6 +445,30 @@ class IceContractIT {
 
         assertTrue(server.telemetryServant.receivedMessages().isEmpty());
         assertEquals(TransportResult.Outcome.PROTOCOL_ERROR, attempts.snapshot().getFirst().result().outcome());
+    }
+
+    @Test
+    void t13RejectsNonFiniteAndUnderflowingBigDecimalsBeforeNetworkDispatch() {
+        ProvisionalIceTransportAdapter adapter = ProvisionalIceTransportAdapter.connect(iceConfiguration(Duration.ofSeconds(1)));
+        EntityId meter = new EntityId("SM-RANGE");
+        EntityId transformer = new EntityId("TR-1");
+        try (adapter) {
+            TelemetryReading overflow = new TelemetryReading(meter, transformer, "2026-01-01 00:00:00",
+                    BigDecimal.ONE, new BigDecimal("1E+10000"), BigDecimal.ZERO, "Normal");
+            TransportResult overflowResult = adapter.send(new TransportEnvelope(
+                    "range-run", "range-overflow", SimulationRunner.SourceKind.SMART_METER,
+                    meter, 1, overflow));
+            assertEquals(TransportResult.Outcome.PROTOCOL_ERROR, overflowResult.outcome());
+
+            TelemetryReading underflow = new TelemetryReading(meter, transformer, "2026-01-01 00:00:00",
+                    BigDecimal.ONE, new BigDecimal("1E-10000"), BigDecimal.ZERO, "Normal");
+            TransportResult underflowResult = adapter.send(new TransportEnvelope(
+                    "range-run", "range-underflow", SimulationRunner.SourceKind.SMART_METER,
+                    meter, 2, underflow));
+            assertEquals(TransportResult.Outcome.PROTOCOL_ERROR, underflowResult.outcome());
+        }
+        assertEquals(0, server.telemetryServant.remoteDispatchCount(),
+                "values outside finite non-zero double range must be rejected before TCP dispatch");
     }
 
     @Test

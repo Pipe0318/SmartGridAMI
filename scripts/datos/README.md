@@ -36,4 +36,17 @@ Cada consumidor configura su ruta externa (`Path`/variable de entorno), charset,
 
 El procesamiento reanudable requiere que el sink del consumidor confirme lotes idempotentemente por digest de fuente, mapeo/política versionados y rango de registros. No hay checkpoint o transacción definitiva en el componente de Persona 2; hasta acordar el contrato del sink, no se publica una carga como completa.
 
+## Espacio temporal si el origen requiere particionamiento externo
+
+El lector y `DatasetCsvProcessor` actuales no crean archivos temporales ni reordenan el origen. Primero debe perfilarse su orden. Si el consumidor necesita particionar/ordenar externamente, debe configurar una ruta scratch dedicada, con permisos del usuario del proceso y espacio libre dimensionado para el input proyectado y las corridas intermedias (puede acercarse o superar el tamaño original). Aísle cada ejecución en un subdirectorio propio identificado por run ID; elimine únicamente ese subdirectorio después de confirmar la salida, nunca el directorio padre compartido. Si se requiere reanudación, conserve y registre los temporales de esa corrida según una política explícita, sin borrar datos de ejecuciones ajenas. Ningún temporal es parte del repositorio ni sustituye el sink persistente P3/P4.
+
 Java 21 y Maven bastan para el lector y analítica común; no se añadieron dependencias de runtime. El inspector remoto usa únicamente Python 3 estándar ya instalado. No instala herramientas en el servidor.
+
+
+## Estado de acceso de esta continuación
+
+La entrada local de `10.147.20.65` no está presente en `known_hosts`; el intento histórico terminó en `Host key verification failed` antes de autenticar. No se ejecutó el inspector remoto, no se aceptó la huella fuera de banda, no se relajó la verificación y no se descargaron archivos. No existe evidencia observada de tamaños o esquemas. Cuando el propietario confirme la huella por un canal independiente y configure la identidad autorizada, volver a ejecutar el inspector anterior con `StrictHostKeyChecking=yes`.
+
+La API Java existente permite que P3/P4 apliquen `DatasetCsvProcessor` a cualquier `Path` externo, con lectura por streaming, mapping explícito, batches acotados, cuarentena, conteos y SHA-256. El tipo mapper debe codificar las columnas y semánticas verificadas del CSV; el ejemplo de mapping sigue intencionalmente sin nombres de columna ni estrategia docente.
+
+Para contrastar un balance de referencia después de validar su diccionario, mapear ambas fuentes a `ReferenceBalanceComparator.Row` (tipo de entidad, ID, `YearMonth`, unidad y `BigDecimal`) y comparar con tolerancia documentada. Para comparar exportaciones R7 de ambas arquitecturas, usar `R7ResultReconciler` de `analitica-comun`. Ninguna API convierte la inspección de una muestra en validación de año completo.

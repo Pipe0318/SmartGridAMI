@@ -123,3 +123,12 @@ DatasetProcessingSummary summary = new DatasetCsvProcessor().process(
 `mapToTypedObservation` es parte del mapeo del dataset, no una inferencia del lector: debe elegir una estrategia existente (`CUMULATIVE_COUNTER`, `INTERVAL_ENERGY`, `POWER_INTERVAL`, `POWER_SAMPLES` o `MONTHLY_AGGREGATE`), unidad, parser temporal y zona con evidencia del diccionario. Errores esperados de conversión se representan con `RecordMappingException`; errores de acceso, charset, sintaxis o esquema detienen el proceso.
 
 Para calcular R7, el consumidor conserva como máximo la partición dispositivo/mes y las observaciones de frontera que requiere su estrategia. Invoca `R7ProcessingContext.normalize`, y al cerrar el mes llama `balanceTransformers` y `balanceCircuits`; libera resultados al terminar esa partición. El paquete no abre conexiones ni implementa checkpoint o persistencia. La preparación específica del dataset docente permanece provisional hasta que haya esquema y semántica verificados; consultar `scripts/datos/README.md` y `docs/specs/persona-2/18-dataset-implementacion.md`.
+
+
+## Reconciliación de resultados exportados
+
+`R7ResultReconciler.compare(expected, actual, tolerance)` compara versiones, rangos, llaves mensuales de transformador/circuito, valores decimales, cobertura, conteos, estado, flags y clasificación. Informa particiones faltantes o inesperadas y diferencias numéricas sin recalcular ni modificar resultados. P3/P4 pueden adaptar sus resultados exportados a `R7Result`; la reconciliación no demuestra que las fuentes o ejecuciones sean equivalentes si las versiones no coinciden.
+
+`ReferenceBalanceComparator` acepta filas de referencia ya mapeadas con tipo/ID, mes, unidad y valor. Rechaza llaves duplicadas, informa filas faltantes/sobrantes y aplica una tolerancia decimal explícita. Antes de usarlo, el consumidor debe verificar que el CSV de referencia comparte granularidad, unidades, entidad, periodo y topología con R7. El dataset real aún no pudo inspeccionarse; no se declara compatibilidad ni validación anual.
+
+Las pruebas de estas APIs usan oráculos sintéticos y se ejecutan con `mvn -f src/analitica-comun/pom.xml clean verify`. Para consumir la biblioteca desde otros módulos, usar `mvn -f src/analitica-comun/pom.xml clean install` y las coordenadas Maven documentadas arriba.

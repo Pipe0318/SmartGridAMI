@@ -158,6 +158,27 @@ class SimulationRunnerTest {
     }
 
     @Test
+    void synchronousQueueWaitsForCompletionHandoffInsteadOfRejectingFastStreams() throws Exception {
+        List<SimulationRunner.DeviceStream> streams = new ArrayList<>();
+        int streamCount = 1_000;
+        for (int index = 0; index < streamCount; index++) {
+            EntityId meter = new EntityId("SM-RACE-" + index);
+            TelemetryReading reading = new TelemetryReading(meter, TRANSFORMER_ID,
+                    "2026-01-01 00:00:00", bd("120"), bd("1"), bd("0"), "Normal");
+            streams.add(new SimulationRunner.DeviceStream(meter, SMART_METER, List.of(reading).iterator()));
+        }
+
+        SimulationRunner.RunSummary summary = SimulationRunner.run(streams.iterator(), options(2, 0), ignored -> { });
+
+        assertEquals(streamCount, summary.dispatchedDeviceStreams());
+        assertEquals(streamCount, summary.completedDeviceStreams());
+        assertEquals(streamCount, summary.completedEmissions());
+        assertEquals(0, summary.failedDeviceStreams());
+        assertTrue(summary.peakConcurrentStreams() <= 2);
+        assertTrue(summary.peakOutstandingStreams() <= 2);
+    }
+
+    @Test
     void interruptionCancelsWorkAndClosesOwnedWorkerThreads() throws Exception {
         var entered = new CountDownLatch(1);
         var workerThread = new AtomicReference<Thread>();

@@ -337,3 +337,44 @@ El detalle por hallazgo, límites de memoria/concurrencia y decisiones pendiente
 **Lector genérico / AT-09–11 local:** `CsvStreamingReaderTest` ejecuta 7 pruebas con entradas temporales pequeñas (no son muestras del dataset). Comprueba UTF-8/BOM, separador explícito, comillas y multilinea, batches, filas de columnas incorrectas, cabeceras duplicadas, sintaxis/charset inválidos, mapeo por roles, error de conversión, cuarentena, SHA-256 y conciliación `input = prepared + rejected`. `DatasetR7CompatibilityTest` añade una prueba sintética de filas mapeadas a observaciones R7, procedencia verificada y balance por transformador. No afirma validación de topología docente, orden cronológico real, reinicio, idempotencia del sink o comparación con balances.
 
 **Resultado Maven:** `mvn -f src/analitica-comun/pom.xml clean verify` terminó `BUILD SUCCESS`, 125 pruebas, cero fallos, errores u omitidas. El primer intento tuvo una aserción demasiado estricta sobre el orden de callback de diagnósticos en el lector por lotes; se ajustó a la garantía implementada (posición/código por fila, sin prometer orden global del sink) y las ejecuciones finales pasaron. No se instaló software en el servidor ni se ejecutaron cargas.
+
+
+## Evidencia final de Persona 2 — continuación 2026-11-29
+
+Esta sección supersede las notas anteriores que indicaban que el ejecutable, el adaptador Ice productivo y sus pruebas aún no existían. La integración con receptores P3/P4 y el dataset docente real siguen siendo externas.
+
+| Verificación | Resultado actual | Límite |
+|---|---|---|
+| `mvn -f src/simulador-ami/pom.xml clean verify` | BUILD SUCCESS: Surefire 72 + Failsafe 16 = 88; 0 fallos, 0 errores, 0 omitidas | `IceContractIT` usa servidores de prueba sobre TCP loopback en la misma JVM; no son receptores P3/P4 |
+| `mvn -f src/analitica-comun/pom.xml clean install` | BUILD SUCCESS: 129 pruebas, 0 fallos/errores/omitidas; JAR instalado en Maven local | El consumidor externo debe construir su módulo para acreditar AT-25 |
+| `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/datos/tests/inspector-script-test.ps1` | PASS: sintaxis y guardas read-only | Prueba estática; no conecta al servidor del dataset |
+| Ejecución `SimulationMain` con `simulation.properties.example` | BUILD SUCCESS; 3 streams y 9 mensajes generados/ofrecidos con mediciones/topología sintéticas | `LOCAL_VALIDATED` es resultado del adaptador en memoria, no un envío remoto |
+| Corrida local de capacidad | 1.000 Smart Meters + 1 macromedidor, 2 muestras, 16 workers, cola 64, buffer 256: 2.002 intentos, 117 ms en `RunManifest`, 1.746 evicciones, 0 fallos | Una observación puntual de simulador con sink local; no es benchmark de arquitecturas ni una garantía estadística. Host Windows 11/Java 21; consulta WMI de CPU/RAM denegada |
+
+`SimulationRunnerTest.synchronousQueueWaitsForCompletionHandoffInsteadOfRejectingFastStreams` estresa 1.000 streams con `SynchronousQueue` y confirma que no se rechazan por la carrera de publicación de finalización, con concurrencia/outstanding dentro del límite. La corrección espera el breve handoff de executor bajo contrapresión y respeta cancelación.
+
+`IceContractIT` ejercita el adaptador productivo para los siete campos R12, metadatos y correlación, telemetría y reportes separados, concurrencia por TCP, aceptación/rechazo, respuesta no clasificable, ID de recibo incorrecto, timeout ambiguo sin retry, conexión caída, código fuera del catálogo candidato, cancelación/cierre y rechazo de `BigDecimal` fuera del rango `double` finito o por subdesbordamiento no nulo. Son 16 pruebas Failsafe; contrato y catálogos continúan provisionales.
+
+`SimulationMainTest` cubre 3 casos del entrypoint y propiedades: topología/eventos/reportes explícitos, errores de configuración/referencias y repetición determinista. No hay endpoints codificados; la modalidad `ice` requiere proxies externos configurados.
+
+`R7ResultReconcilerTest` y `ReferenceBalanceComparatorTest` añaden 4 pruebas para comparar resultados tipados, valores con tolerancia, cobertura/flags/clasificación, llaves faltantes/sobrantes y duplicados. `analitica-comun` suma 129 pruebas al conservar las 125 previas.
+
+**Aceptación pendiente:** AT-08/09/10 con CSV real; AT-20/22 con resultados anuales de P3/P4; integración final de AT-23/24 con receptores y semántica aprobada; AT-25 en consumidores externos; comparación AT-21/22 dirigida por P4. La evidencia local no se extrapola a esas pruebas.
+
+## Verificación final de Persona 2 — 2026-11-29 (posterior a `origin/develop` 3a6c09c)
+
+Esta evidencia posterior prevalece para los conteos vigentes; los resultados históricos anteriores se conservan como registro de las ejecuciones previas.
+
+| Comando/ejecución | Resultado observado | Alcance |
+|---|---|---|
+| `mvn -f src/simulador-ami/pom.xml clean verify` | BUILD SUCCESS; Surefire 72 + Failsafe 16 = 88; 0 fallos, 0 errores, 0 omitidas | `IceContractIT` ejerce cliente y servants por TCP loopback real con communicators separados; no usa receptores P3/P4 |
+| `mvn -f src/analitica-comun/pom.xml clean verify` | BUILD SUCCESS; 129; 0 fallos, 0 errores, 0 omitidas | Fixtures sintéticos, lector, comparadores y R7; no valida datos docentes reales |
+| `mvn -f src/simulador-ami/pom.xml dependency:tree -Dscope=runtime` | BUILD SUCCESS; `com.zeroc:ice:3.7.11` en runtime | Dependencia productiva justificada por el adaptador Ice en `src/main` |
+| `mvn -f src/analitica-comun/pom.xml dependency:tree -Dscope=runtime` | BUILD SUCCESS; sin dependencias de runtime | R7 no depende de Ice, bases de datos ni servicios |
+| `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/datos/tests/inspector-script-test.ps1` | PASS | Verifica sintaxis/guardas read-only sin SSH |
+| `SimulationMain` con `src/simulador-ami/simulation.properties.example` | BUILD SUCCESS; 3 streams, 9 generados/intentos, 0 fallidos | Topología sintética con adaptador local; no se conecta a red |
+| Inspección de ambos JAR con `jar tf` | Simulador incluye los bindings de P2-CONTRACT-01 provisional; analítica incluye dataset/R7/comparadores | No aparecen clases de test, IT o fixtures empaquetadas |
+
+Corrida puntual adicional: 1.001 dispositivos (1.000 Smart Meters y un macromedidor), dos muestras, 16 workers, 64 pendientes y buffer 256; 2.002 intentos, cero fallos, 1.746 evicciones y 256 registros retenidos. Los 117 ms son una sola medida local con sink local, no un benchmark comparativo ni un resultado anual.
+
+`mvn -f src/analitica-comun/pom.xml clean install` también terminó BUILD SUCCESS con 129 pruebas e instaló `edu.icesi.smartgrid.ami:analitica-comun:0.1.0-SNAPSHOT` en Maven local. La compuerta final de esta continuación fue `clean verify`.

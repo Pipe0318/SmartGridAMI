@@ -1,4 +1,4 @@
-package edu.icesi.smartgrid.ami.simulador.contractproposal;
+package edu.icesi.smartgrid.ami.simulador.transport;
 
 import ami.p2contractproposalv1.AcknowledgementLevel;
 import ami.p2contractproposalv1.AffectedAssetKind;
@@ -23,12 +23,7 @@ import com.zeroc.Ice.Properties;
 import com.zeroc.Ice.Util;
 import edu.icesi.smartgrid.ami.simulador.generation.TelemetryReading;
 import edu.icesi.smartgrid.ami.simulador.scenario.FieldReport;
-import edu.icesi.smartgrid.ami.simulador.transport.IceClientConfiguration;
-import edu.icesi.smartgrid.ami.simulador.transport.TransportAdapter;
-import edu.icesi.smartgrid.ami.simulador.transport.TransportEnvelope;
-import edu.icesi.smartgrid.ami.simulador.transport.TransportResult;
 import java.math.BigDecimal;
-import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
@@ -36,10 +31,11 @@ import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Test-source-only Ice client for P2-CONTRACT-01 v0.1. Never package this mapping as an approved
- * production contract; its enum and report timestamp mappings are explicitly provisional.
+ * Ice 3.7 client for P2-CONTRACT-01 v0.1. This is a productive, configurable adapter for the
+ * provisional contract; it is not an officially shared/approved team contract. One call is made per
+ * message, without retries. A receipt stage is retained as reported and never means persistence.
  */
-final class ProvisionalIceTransportAdapter implements TransportAdapter {
+public final class ProvisionalIceTransportAdapter implements TransportAdapter {
     private static final DateTimeFormatter REPORT_TIMESTAMP =
             DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm:ss", Locale.ROOT);
 
@@ -49,10 +45,8 @@ final class ProvisionalIceTransportAdapter implements TransportAdapter {
     private final IceClientConfiguration configuration;
     private final AtomicBoolean closed = new AtomicBoolean();
 
-    private ProvisionalIceTransportAdapter(
-            Communicator communicator,
-            IRecepcionDatagramasPrx telemetryProxy,
-            IIngresoReportesCampoPrx fieldReportProxy,
+    private ProvisionalIceTransportAdapter(Communicator communicator,
+            IRecepcionDatagramasPrx telemetryProxy, IIngresoReportesCampoPrx fieldReportProxy,
             IceClientConfiguration configuration) {
         this.communicator = communicator;
         this.telemetryProxy = telemetryProxy;
@@ -60,7 +54,7 @@ final class ProvisionalIceTransportAdapter implements TransportAdapter {
         this.configuration = configuration;
     }
 
-    static ProvisionalIceTransportAdapter connect(IceClientConfiguration configuration) {
+    public static ProvisionalIceTransportAdapter connect(IceClientConfiguration configuration) {
         Objects.requireNonNull(configuration, "configuration");
         Properties properties = Util.createProperties();
         properties.setProperty("Ice.Default.CollocationOptimized", "0");
@@ -78,7 +72,7 @@ final class ProvisionalIceTransportAdapter implements TransportAdapter {
             IRecepcionDatagramasPrx telemetry = IRecepcionDatagramasPrx.checkedCast(telemetryBase);
             IIngresoReportesCampoPrx reports = IIngresoReportesCampoPrx.checkedCast(reportBase);
             if (telemetry == null || reports == null) {
-                throw new IllegalArgumentException("configured references do not implement proposal interfaces");
+                throw new IllegalArgumentException("configured references do not implement P2-CONTRACT-01 v0.1 interfaces");
             }
             return new ProvisionalIceTransportAdapter(communicator, telemetry, reports, configuration);
         } catch (RuntimeException | Error failure) {
@@ -106,38 +100,37 @@ final class ProvisionalIceTransportAdapter implements TransportAdapter {
         } catch (InvocationTimeoutException timeout) {
             return TransportResult.timedOut(message.messageId(), safeMessage(timeout));
         } catch (ConnectFailedException connectionFailure) {
-            return TransportResult.connectionFailed(
-                    message.messageId(), connectionFailure.getClass().getName(), safeMessage(connectionFailure));
+            return TransportResult.connectionFailed(message.messageId(), connectionFailure.getClass().getName(),
+                    safeMessage(connectionFailure));
         } catch (IllegalArgumentException mappingFailure) {
             return TransportResult.protocolError(message.messageId(), safeMessage(mappingFailure));
         } catch (LocalException transportFailure) {
-            return TransportResult.sendFailed(
-                    message.messageId(), transportFailure.getClass().getName(), safeMessage(transportFailure));
+            return TransportResult.sendFailed(message.messageId(), transportFailure.getClass().getName(),
+                    safeMessage(transportFailure));
         }
     }
 
     @Override
     public void close() {
         if (closed.compareAndSet(false, true)) {
-            communicator.destroy();
+            boolean interrupted = Thread.interrupted();
+            try {
+                communicator.destroy();
+            } finally {
+                if (interrupted) Thread.currentThread().interrupt();
+            }
         }
     }
 
-    boolean isClosed() {
-        return closed.get();
-    }
+    public boolean isClosed() { return closed.get(); }
 
     private static TelemetryEnvelope toTelemetryEnvelope(TransportEnvelope message) {
         if (!(message.payload() instanceof TelemetryReading reading)) {
             throw new IllegalArgumentException("telemetry source requires TelemetryReading");
         }
-        R12Telemetry payload = new R12Telemetry(
-                reading.meterId().value(),
-                reading.transformerId().value(),
-                reading.timestamp(),
-                finiteDouble(reading.voltageRms(), "voltageRms"),
-                finiteDouble(reading.activePower(), "activePower"),
-                finiteDouble(reading.cumulativeKwh(), "cumulativeKwh"),
+        R12Telemetry payload = new R12Telemetry(reading.meterId().value(), reading.transformerId().value(),
+                reading.timestamp(), finiteDouble(reading.voltageRms(), "voltageRms"),
+                finiteDouble(reading.activePower(), "activePower"), finiteDouble(reading.cumulativeKwh(), "cumulativeKwh"),
                 mapEventCode(reading.eventCode()));
         SourceKind sourceKind = switch (message.sourceKind()) {
             case SMART_METER -> SourceKind.SmartMeter;
@@ -182,35 +175,35 @@ final class ProvisionalIceTransportAdapter implements TransportAdapter {
             case "Tamper" -> TelemetryEventCode.Tamper;
             case "Overvoltage" -> TelemetryEventCode.Overvoltage;
             case "PowerOutage" -> TelemetryEventCode.PowerOutage;
-            default -> throw new IllegalArgumentException("event code is outside the provisional test mapping: " + code);
+            default -> throw new IllegalArgumentException("event code is outside the provisional mapping: " + code);
         };
     }
 
     private static double finiteDouble(BigDecimal value, String field) {
         double converted = value.doubleValue();
-        if (!Double.isFinite(converted)) {
-            throw new IllegalArgumentException(field + " cannot be represented as a finite Slice double");
+        if (!Double.isFinite(converted) || (converted == 0.0d && value.signum() != 0)) {
+            throw new IllegalArgumentException(field + " cannot be represented as a non-zero finite Slice double");
         }
         return converted;
     }
 
     private static TransportResult fromReceipt(TransportEnvelope message, IngestionReceipt receipt) {
-        if (receipt == null) {
-            return TransportResult.protocolError(message.messageId(), "receiver returned no receipt");
+        if (receipt == null || receipt.status == null || receipt.acknowledgementLevel == null
+                || receipt.messageId == null) {
+            return TransportResult.protocolError(message.messageId(), "receiver returned an incomplete receipt");
         }
         if (!message.messageId().equals(receipt.messageId)) {
             return TransportResult.protocolError(message.messageId(), "receipt messageId did not match request");
         }
         String status = receipt.status.toString();
         String stage = receipt.acknowledgementLevel.toString();
-        String reason = receipt.reasonCode;
         if (receipt.status == ReceiptStatus.Rejected) {
-            return TransportResult.rejected(message.messageId(), status, reason);
+            return TransportResult.rejected(message.messageId(), status, receipt.reasonCode);
         }
         if (receipt.status == ReceiptStatus.Accepted && receipt.acknowledgementLevel != AcknowledgementLevel.None) {
-            return TransportResult.acknowledged(message.messageId(), status, stage, reason);
+            return TransportResult.acknowledged(message.messageId(), status, stage, receipt.reasonCode);
         }
-        return TransportResult.unclassifiedResponse(message.messageId(), status, stage, reason);
+        return TransportResult.unclassifiedResponse(message.messageId(), status, stage, receipt.reasonCode);
     }
 
     private static String safeMessage(Throwable failure) {

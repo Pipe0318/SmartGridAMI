@@ -19,6 +19,7 @@ import java.util.concurrent.CompletionService;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorCompletionService;
 import java.util.concurrent.Future;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.SynchronousQueue;
 import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.ThreadPoolExecutor;
@@ -109,8 +110,28 @@ public final class SimulationRunner {
                     } else {
                         allStreamPlansKnown = false;
                     }
-                    Future<DeviceOutcome> future = completions.submit(
-                            () -> process(stream, handler, pacer, metrics));
+                    Future<DeviceOutcome> future;
+                    boolean waitedForWorkerSlot = false;
+                    while (true) {
+                        try {
+                            future = completions.submit(() -> process(stream, handler, pacer, metrics));
+                            break;
+                        } catch (RejectedExecutionException transientCapacity) {
+                            if (executor.isShutdown()) {
+                                throw transientCapacity;
+                            }
+                            if (!waitedForWorkerSlot) {
+                                backpressureWaits++;
+                                waitedForWorkerSlot = true;
+                            }
+                            if (Thread.interrupted()) {
+                                throw new InterruptedException("interrupted while waiting for a worker handoff");
+                            }
+                            // ExecutorCompletionService publishes completion just before its worker returns.
+                            // With a SynchronousQueue, wait for that brief handoff instead of dropping the stream.
+                            LockSupport.parkNanos(TimeUnit.MICROSECONDS.toNanos(100));
+                        }
+                    }
                     outstanding.add(future);
                     dispatched++;
                     peakOutstanding = Math.max(peakOutstanding, outstanding.size());
