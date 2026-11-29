@@ -54,6 +54,23 @@ Mismo dataset, alcance, versión del núcleo y salida. Medir desde inicio de con
 ## Evidencias para entregar al equipo (sin editar el informe global)
 `run_id`, fecha, commit, versión dataset/política, configuración, hardware/red, destino, log/salida, resumen métricas y resultado de validación. Capturas reales de emisión de eventos y recepción; salida de carga y conciliación; tabla/archivo de balances comparados; aportes de exactitud y explicación de fallos propios. P4 consolida las mediciones comparativas con el equipo; P2 no implementa el harness ni asume la elaboración de gráficos globales. Conservar artefactos de pruebas sin datos sensibles ni secretos.
 
+## T14 — evidencia local de perfiles y manifiestos
+
+**Focal ejecutada:** `mvn -f src/simulador-ami/pom.xml '-Dtest=T14RunConfigurationTest,T14SimulationRunExecutorTest,T14AttemptMetricsTest' test` → BUILD SUCCESS, 9 pruebas, 0 fallos, errores u omitidas. La coma del selector requiere argumento quoted bajo PowerShell.
+
+`T14RunConfigurationTest` valida configuración externa REPLAY/BURST/FAILURE_INJECTION, rechaza valores inválidos, claves desconocidas, conteos negativos y selectores sintéticos faltantes/ACK. `T14SimulationRunExecutorTest` usa una topología pequeña y factories caller-owned para el recorrido topología→generadores T10/T11→runner→adapter de prueba. Dos replays con misma semilla/configuración y run IDs diferentes, y un BURST, producen el mismo contenido por dispositivo/secuencia. Oráculo independiente: el acumulado mensual sintético se compara contra potencia previa × 30/3600 y se prueba que TAMPER no altera la potencia; el reporte de campo se mantiene como payload de terminal separado. Prueba fault injection selecciona timeout por dispositivo/secuencia: métricas contabilizan timeout aparte de ACK, no hacen retry y el stream deja de emitir después del fallo. Prueba de cancelación sincroniza con latch, interrumpe coordinator/worker y verifica cierre del adapter e interrupción propagada; no depende del tiempo de procesamiento.
+
+`T14AttemptMetricsTest` produce los siete outcomes T13 frente a un ring con capacidad 2; verifica conteos de vida por outcome, duración agregada, evicciones y desglose por ID. El ring guarda los dos últimos registros, pero las métricas cuentan los siete intentos. La agregación tiene un límite configurable de claves de dispositivo; al excederlo, los totales globales siguen exactos y `untrackedDeviceAttempts` visibiliza lo que falta en el desglose por ID.
+
+| Criterio | Evidencia | Estado de este módulo |
+|---|---|---|
+| AT-05 replay determinista | `T14SimulationRunExecutorTest` repite streams por semilla y compara los payloads por orden propio del dispositivo; REPLAY y BURST conservan los payloads aunque cambia runId | Verificado con fixture sintético y callback puro; parcial integral mientras los planes caller-owned y receptores aprobados no se fijen |
+| AT-06 límites/cancelación | T12 conserva pruebas de worker/pendientes/contrapresión; T14 comprueba que el executor cierre su adapter en cancelación | Verificado localmente; no es medición de capacidad |
+| AT-07 resultados de transporte | selector exacto sintético verifica timeout ambiguo sin retry; T13 cubre loopback provisional de timeout/rechazo/conexión/protocolo | Parcial: falta semántica aprobada y política de idempotencia/retry |
+| AT-21 métricas de carga/fallos | `RunManifest`, agregación global y por dispositivo, burst sin pacing de pared y outcomes sintéticos diferenciados | Instrumentación local; AT-21 integral pendiente de condiciones, hardware/red y receptores comunes; comparativo es de P4 |
+
+Esta evidencia no convierte ACK en persistencia ni permite concluir entrega durable. `RunManifest` solo retorna tras terminación normal. Si el coordinator se interrumpe, el adapter se cierra y se propaga `InterruptedException`; no existe manifiesto parcial de cancelación. `scenario.id` es caller-owned y no contiene el cuerpo del plan ni de MeasurementProfile: reproducirlo requiere conservar las referencias/versiones del caller. La verificación integral terminó `BUILD SUCCESS`: Surefire 56 y Failsafe 15, total 71; 0 fallos, 0 errores y 0 omitidas, confirmados en los reportes XML.
+
 ## Evidencia documental de T03 — política R7
 
 `17-politica-analitica-r7.md` presenta oráculos sintéticos revisados por aritmética independiente, reglas para los cuatro formatos posibles, estados de calidad y clasificación configurable. Esta revisión acredita consistencia de los ejemplos documentados; no ejecuta AT-12–20 ni implementa el normalizador/calculador. AT-12/13 siguen pendientes de observaciones/dataset real; AT-14–16 quedan con oráculos matemáticos propuestos; AT-17 conserva valores de umbral/racha solo para ejemplo; AT-18–20 requieren código y/o consumidores externos. Ninguno de esos AT se marca como aprobado por T03.
@@ -201,3 +218,122 @@ Las optimizaciones se verificaron una por una. Los oráculos topológicos y de i
 **Verificación limpia:** `mvn -f src/analitica-comun/pom.xml clean verify` — `BUILD SUCCESS`, 115 pruebas; 0 fallidas, 0 errores y 0 omitidas. Las 100 anteriores siguen incluidas y se agregaron 15: `BalanceInputMembershipTest` (2), `MonthlyEnergyOverlapSweepTest` (3), `R7PartitionProcessingTest` (4), `TopologyIndexReuseTest` (3) y `TopologyValidationEquivalenceTest` (3). El informe `auditoria/10-remediacion-rendimiento.md` contiene el desglose final.
 
 La clasificación batch conserva la lógica de REM-01 (cobertura conocida y suficiente, pérdidas negativas de revisión y `BigDecimal` sin redondeo previo). Las pruebas de precisión decimal y concurrencia existentes siguen en las suites normales. El detalle de complejidad, coste estructural de memoria, API, impacto P3/P4 y limitaciones está en `auditoria/10-remediacion-rendimiento.md`. No se ejecutaron benchmarks comparativos monolito/distribuido.
+
+## Evidencia de REM-03 — documentación y cierre local R7 (2026-11-29)
+
+Se preservaron las 115 pruebas anteriores. REM-03 añadió `MonthlyEnergyNormalizerTest#springForwardAndFallBackUseActualElapsedHoursForMonthlyEnergyAndCoverage` y `R7IntegrationGuideExampleTest#completePublishedIntegrationExampleCompilesAndRuns`. La prueba existente `R7PartitionProcessingTest#processingRejectsMissingProvenanceAndEveryIncompatibleEnvelopeField` también incorpora asserts para la misma partición enviada dos veces y para una población Smart Meter incompleta que debe quedar `INCOMPLETE`, con flag `MISSING_EXPECTED_SMART_METER` y clasificación `NOT_EVALUABLE`.
+
+**Verificación limpia real:**
+
+```text
+mvn -f src/analitica-comun/pom.xml clean verify
+BUILD SUCCESS
+Tests run: 117, Failures: 0, Errors: 0, Skipped: 0
+```
+
+Surefire incluye `BootstrapSmokeTest` 1, `BalanceInputMembershipTest` 2, `CircuitMonthlyBalanceCalculatorTest` 18, `EnergyClassificationServiceTest` 18, `MonthlyEnergyNormalizerTest` 24, `MonthlyEnergyOverlapSweepTest` 3, `R7DomainTest` 19, `R7IntegrationGuideExampleTest` 1, `R7PartitionProcessingTest` 4, `SyntheticR7FixtureTest` 3, `TopologyIndexReuseTest` 3, `TopologyValidationEquivalenceTest` 3 y `TransformerMonthlyBalanceCalculatorTest` 18: total 117, sin skips.
+
+La regresión DST evalúa las fronteras reales de marzo y noviembre de 2024 en `America/New_York`: 743 y 721 horas transcurridas, respectivamente; energía y cobertura se conservan a partir de contadores sintéticos en las fronteras. Los oráculos AT-14/16 ya comprueban conservación energética de transformador/circuito. Las pruebas de equivalencia y semillas reproducibles de topología/solapamientos, precisión decimal, entrada desordenada, límites de clasificación, procedencia/versiones, meses faltantes, concurrencia y estructuras inmutables permanecen en sus suites y se ejecutaron en el mismo build.
+
+**Estado de aceptación:** AUD-05 cierra documentación local; matriz actualizada en `auditoria/13-matriz-cierre-hallazgos.md`. El Quality Gate local queda APTO para continuar hacia T09. Quality Gate integral sigue abierto por B04/B05, revisión e integración de P3/P4 y aceptación de AT-18/AT-19; no se declara aprobación externa ni se inicia T09. Ver `auditoria/14-veredicto-local-r7.md`.
+
+## Inicio T09 — evidencia de dominio topológico (2026-11-29)
+
+### Alcance y separación de aceptación
+
+La fila T09 vigente asigna modelado de topología, dispositivos y validación de IDs con dependencia T01/T02 y aceptación AT-01–02. `TopologySnapshotTest` cubre el inventario y las asociaciones; no implementa generación R12, ejecución simultánea ni transporte. AT-01 completo exige emisiones de Smart Meter, macromedidor y terminal con más de una operación en vuelo y estados independientes; queda para T10/T12. AT-02 completo exige el payload R12 y su validación frente a topología bajo contrato aprobado; el validador de fixtures sigue en source set de pruebas y no se declara integración productiva.
+
+### Evidencia reproducible
+
+- Línea base previa a cambios: `mvn -f src/simulador-ami/pom.xml clean verify` terminó `BUILD SUCCESS`, con 14 pruebas Surefire (1 bootstrap y 13 de fixtures) y 6 Failsafe loopback; total 20, cero fallos/errores/omitidas.
+- Regresión antes del código: `mvn -f src/simulador-ami/pom.xml -Dtest=TopologySnapshotTest test` terminó con código 1 en `testCompile`, porque aún no existían `EntityId`, modelos de dominio, `TopologySnapshot` ni `TopologyValidationException`; no se ejecutaron pruebas JUnit en esa invocación.
+- Tras implementar el dominio: el mismo comando focalizado terminó `BUILD SUCCESS`, 6 pruebas ejecutadas, cero fallos/errores/omitidas.
+- Las seis pruebas cubren orden canónico e inmutabilidad, colisiones por tipo, IDs parentales huérfanos, asociación R12 inexistente/mal asociada en Smart Meter y macromedidor, terminal como identidad independiente, y la validación local de `EntityId` (incluida la cota candidata de 128 puntos de código).
+
+Verificación limpia final: simulador `BUILD SUCCESS`, 20 pruebas Surefire (14 anteriores + 6 nuevas) y 6 Failsafe, 26 en total, cero fallos/errores/omitidas; analitica-comun `BUILD SUCCESS`, 117 pruebas, cero fallos/errores/omitidas. La verificación independiente de dependencias, JAR y API pública queda registrada en `10-pendientes-trazabilidad.md`. La propuesta Slice continúa en `src/test/slice/proposal`; no se la promueve.
+
+## Inicio T10 — generación sintética determinista (2026-11-29)
+
+### Alcance y comportamiento
+
+T10 en `08-tasks.md` depende de T09 y referencia AT-02/05. `TelemetryGenerator` consulta el medidor en `TopologySnapshot` y produce un `Iterator<TelemetryReading>` por dispositivo. `GenerationRequest` obliga a declarar semilla, instante inicial, zona, cadencia, cantidad, energía inicial y código de evento. El perfil eléctrico es una función pura que recibe una semilla derivada estable por tipo/ID/ordinal, timestamp y categoría residencial/comercial/industrial. No hay valores o curvas por defecto y no se generan reportes terminales ni eventos agenda (T11).
+
+`TelemetryReading` tiene siete componentes correspondientes a los campos lógicos R12 y comprueba el calendario estricto del timestamp F7. La muestra inicial conserva la energía inicial; para cada muestra siguiente se integra la potencia anterior durante el intervalo, `P_kW × duración_h`, con DECIMAL128. Esta retención de orden cero y la unidad kW son supuestos sintéticos locales, derivados de la propuesta T02 v0.1, no aprobaciones. La función de perfil suministrada debe ser pura respecto de su contexto para asegurar reproducción. Potencia firmada se integra con signo; no se aplica clamp ni se definen aún límites o regla oficial del contador.
+
+### Evidencia reproducible
+
+- Regresión antes de implementar T10: `mvn -f src/simulador-ami/pom.xml -Dtest=TelemetryGeneratorTest test` terminó con código 1 durante `testCompile`, porque `TelemetryGenerator` y `TelemetryReading` aún no existían; no se ejecutaron pruebas JUnit.
+- Después de implementar el API y las correcciones de compilación de la prueba: el mismo comando terminó `BUILD SUCCESS`, 9 pruebas, cero fallos/errores/omitidas.
+- Las pruebas cubren payload Java de siete componentes para Smart Meter y macromedidor, IDs resueltos desde topología, energía acumulada con oráculo BigDecimal independiente, repetición para misma semilla/perfil/cadencia, diferencias controladas por semilla, perfil y cadencia, las tres categorías con valores sintéticos de prueba, independencia del orden entre dispositivos, cantidad cero/límites de configuración e invalidación de fecha imposible.
+
+### Criterios y límites
+
+AT-05 tiene evidencia del núcleo por dispositivo: la misma solicitud y perfil puro repiten resultados; cambios de perfil, semilla o cadencia afectan sus campos dependientes. No existe aún una corrida/configuración global ni agenda para validar escenarios completos, que pertenecen a tareas posteriores. AT-02 queda parcial: la proyección incorpora sus siete valores y resuelve IDs topológicamente, pero el contrato Slice de T02 sigue no aprobado; no hay serialización/emisión ni comprobación de rangos/catálogos/unidades contra receptor. T09/AT-01 y aceptación R12 externa siguen parciales. No se inicia T11.
+
+Verificación final T10: `mvn -f src/simulador-ami/pom.xml clean verify` terminó `BUILD SUCCESS`. Surefire ejecutó 29 pruebas (BootstrapSmokeTest 1, ContractFixtureValidatorTest 13, TelemetryGeneratorTest 9 y TopologySnapshotTest 6); Failsafe ejecutó 6 pruebas `IceContractIT`. Total 35, cero fallos, errores u omisiones. No se repitió analitica-comun porque T10 no modifica ese módulo y no depende de su build para verificar esta API.
+
+## T11 — evidencia local para AT-03 (2026-11-29)
+
+`T11ScenarioTest` añade seis pruebas con datos sintéticos y aserciones independientes:
+
+- Inyecta caída de tensión, sobrecarga, tamper, sobretensión y Last Gasp con códigos explícitos de prueba; verifica los valores observados contra umbrales configurados y que tamper no cambia las mediciones.
+- Comprueba Last Gasp con muestra de recuperación explícita: las muestras intermedias no salen del iterador y el acumulado al regresar coincide con la integración manual de la potencia de interrupción configurada (cero en el fixture).
+- Ejecuta la misma configuración/semilla dos veces con perfil seeded y compara la secuencia; el plan vacío conserva exactamente los registros que entrega T10.
+- Rechaza límites de muestra, colisiones, eventos durante un outage, desajuste de sampleCount y valores de tensión/potencia que contradicen su umbral.
+- Genera los cuatro ejemplos de reportes F7 desde un `FieldTerminal` real del snapshot. Los reportes conservan su tipo/orden y no se convierten en instancias de `TelemetryReading`.
+- Rechaza terminal desconocido y transformador reportado inexistente. Fusibles/acometidas no están en el dominio topológico T09 y por tanto sus identificadores no se afirman verificados contra inventario.
+
+La primera ejecución del test antes de añadir las APIs T11 falló en compilación porque los tipos todavía no existían. Una ejecución intermedia posterior ejecutó 6 pruebas y falló en dos expectativas del propio test; se corrigió comparación decimal para ignorar escala y se eliminó la expectativa de rechazo de un activo de fusible que T09 no modela. La ejecución focal final `mvn -f src/simulador-ami/pom.xml -Dtest=T11ScenarioTest test` terminó `BUILD SUCCESS`, 6 pruebas, 0 fallos, 0 errores y 0 omitidas. `mvn -f src/simulador-ami/pom.xml clean verify` terminó `BUILD SUCCESS`: Surefire 35 (BootstrapSmokeTest 1, ContractFixtureValidatorTest 13, TelemetryGeneratorTest 9, T11ScenarioTest 6, TopologySnapshotTest 6), Failsafe 6 (`IceContractIT`), total 41, cero fallos/errores/omitidas. El XML `TEST-*.xml` de ambos plugins confirma estos conteos.
+
+**Estado de AT-03:** escenarios locales de telemetría y cuatro estructuras de reporte cuentan con evidencia sintética. El criterio integral permanece parcial: no hay agenda/registro de corrida ni envío a ambos receptores, y códigos, esquema, unidades/zona y contrato T02 no están aprobados. Esta prueba no acredita integración externa.
+
+## T12 — evidencia local para AT-01/06/07
+
+`SimulationRunnerTest` verifica con `CountDownLatch` y no con umbrales de rendimiento:
+
+- Reproduce dos veces streams de Smart Meters, macromedidor y terminal usando la misma semilla/configuración; ordena solo para comparar el resultado global concurrente y verifica ordinales, unicidad y orden de entrega por dispositivo.
+- Contrasta el acumulado con un oráculo independiente basado en las potencias emitidas y la cadencia simulada de 30 segundos. El runner usa pacing de pared cero en esta prueba; timestamps y energía no cambian al acelerar.
+- Bloquea dos callbacks hasta una barrera: comprueba dos streams activos, un pendiente, `peakOutstanding ≤ maxConcurrent + maxPending`, fuente lazy detenida en tres streams con límite 2+1, y contrapresión. Al liberar el callback todos los mensajes salen una vez; `notOfferedMessages=0`.
+- Lanza una excepción en el callback y en un iterator de origen: solo falla el stream afectado, se registra etapa/motivo, los demás completan y no se intenta retry.
+- Interrumpe el coordinador con un worker activo y un stream pendiente; espera el cierre, comprueba que el pendiente no comienza, el worker termina y la marca de interrupción se preserva.
+- Rechaza límites de configuración inválidos y prueba entrada vacía sin ejecución de callbacks.
+
+La ejecución focal `mvn -f src/simulador-ami/pom.xml -Dtest=SimulationRunnerTest test` terminó `BUILD SUCCESS`, 6 pruebas, 0 fallos, 0 errores y 0 omitidas. Los timeouts de latch/join se usan como guardas de bloqueo; el resultado no depende de cuánto tarde una tarea individual.
+
+**Estado de aceptación:** evidencia local de límite de concurrencia, pendientes, contrapresión, orden por dispositivo, reproducibilidad, fallo local, cancelación y cierre. AT-01 integral queda parcial porque el consumidor de prueba es un callback local bloqueante, no stub de transporte aprobado. AT-06 local evidencia que saturar el límite produce contrapresión sin pérdida de mensajes generados y que la cancelación cierra workers; no es benchmark de rendimiento. AT-07 queda parcial: se prueba excepción del consumidor sin retry ni falsa confirmación, pero timeout de llamada, fallo/conexión real, identidad de intento y retry pertenecen a T13/contrato aprobado. `terminationTimeout` solo gobierna cierre del pool.
+
+Verificación limpia del módulo: `mvn -f src/simulador-ami/pom.xml clean verify` terminó `BUILD SUCCESS`; Surefire 41, Failsafe 6, total 47. Se conservaron las 41 pruebas previas (incluidas las seis T11) y se añadieron seis T12. Los siete reportes XML reportan 0 fallos, 0 errores y 0 omitidas.
+
+## T13 — transporte local y respuestas (2026-11-29)
+
+**Estado contractual previo:** se revisaron la fila T13 del backlog, AT-04/07, `06-integracion.md`, `12-java-ice.md`, `16-propuesta-contratos-r12-r1.md`, `R12FieldReportsV1.ice` y `IceContractIT`. No se encontró constancia de un Slice común aprobado por P1/P3/P4. P2-CONTRACT-01 v0.1 sigue propuesta; sus bindings se generan solo en `target/generated-test-sources/slice` y no entran al JAR. No se implementa aún un adaptador Ice productivo basado en este esquema candidato.
+
+**Pruebas unitarias nuevas:** `TransportEmissionHandlerTest` ejecutó 6/6 y cubre ID de mensaje repetible, secuencia por dispositivo, preservación del payload tipado, clasificación de rechazo/timeout/conexión/respuesta no clasificada, correlación incorrecta, fallo local sin retry, cierre idempotente y registro circular acotado. También verifica que `FieldReport` permanezca como flujo distinto de `TelemetryReading` y que las opciones Ice exijan endpoints, timeout válido y zona explícita.
+
+**Pruebas Ice de loopback:** `IceContractIT` ejecutó 15/15 en la prueba focal `mvn -f src/simulador-ami/pom.xml test-compile failsafe:integration-test failsafe:verify`. De esas, seis son la cobertura previa de T02 y nueve ejercitan T13. Cliente y servidor tienen `Communicator` separados, se fuerza `ice_collocationOptimized(false)` y el servant verifica `Current.con`; no son llamadas colocadas. Los nuevos casos integran T12 → handler → adapter candidato para telemetría R12 y reportes R1, verifican campos, metadatos, correlación y rutas sin cruce, tres dispositivos concurrentes con límite 2 + 1 y orden por stream, timeout después de que el servidor recibió la llamada, rechazo explícito, Accepted sin evidencia ACK, ID de respuesta incorrecto, servidor detenido, código de evento fuera de la tabla candidata y cancelación/cierre.
+
+El primer `testCompile` detectó dos defectos del adaptador test-only (método estático que requería la configuración de zona y tipo de excepción para sanitizar detalle); se corrigieron. La primera IT de cancelación mostró que `Communicator.destroy()` podía lanzar `OperationInterruptedException` al ejecutarse con el flag interrumpido. `TransportEmissionHandler.close()` ahora despeja temporalmente ese flag durante el cierre y lo restaura; la IT verifica finalización, cierre e interrupción restaurada. La focal final pasó 15/15.
+
+**Verificación final:** `mvn -f src/simulador-ami/pom.xml -Dtest=TransportEmissionHandlerTest test` terminó `BUILD SUCCESS`, 6/6. `mvn -f src/simulador-ami/pom.xml clean verify` terminó `BUILD SUCCESS`: Surefire 47 (las 41 previas + 6 T13), Failsafe 15 (las 6 previas + 9 T13), total 62; 0 fallos, errores u omitidas. Los reportes XML de ambos plugins se revisaron.
+
+**Alcance de aceptación:** AT-04 tiene evidencia de envío/correlación/ruteo contra receptores sintéticos por loopback, no aceptación con los receptores P3/P4. AT-07 local distingue rechazo, timeout ambiguo, conexión fallida y respuesta inválida; no hace retry ni afirma persistencia. T13 permanece **parcial** hasta aprobar contrato y semántica de respuesta, probar ambos consumidores reales y acordar manejo de error/retry. La conversión candidata de `BigDecimal` a `double`, código de evento y zona de reporte no es oficial. Ver detalle de API y límites en README del simulador y `10-pendientes-trazabilidad.md`.
+
+## SIM-REM-01 — Regresiones T09–T14 (2026-11-29)
+
+Esta sección agrega evidencia posterior a los informes históricos anteriores; no los reemplaza. Las regresiones se ejecutaron en rojo antes de corregir potencia/acumulador, zona DST, límite temporal, Unicode y duplicados: 35 pruebas focales, 6 fallos esperados. Para SIM-T12-01 se reinstauró temporalmente la salida previa sin snapshot: las dos pruebas de cancelación fallaron; restaurada la implementación, ambas pasaron.
+
+La focal funcional final ejecutó `TelemetryGeneratorTest`, `T11ScenarioTest`, `TopologySnapshotTest`, `SimulationRunnerTest`, `T14RunConfigurationTest` y `T14SimulationRunExecutorTest`: 47/47, cero fallos/errores/omitidas. Cubre el oráculo 0/2/10 kWh, cadencias y ordinals de OVERLOAD, BURST, Last Gasp con omisiones/supresión, DST UTC/Bogotá/New York, límites `0001`/`9999`, IDs Unicode, duplicados/namespace y evidencia parcial.
+
+La verificación limpia completa posterior a SIM-REM-01: `mvn -f src/simulador-ami/pom.xml clean verify` → BUILD SUCCESS; Surefire 68, Failsafe 15, total 83, cero fallos, errores u omitidas en XML. `dependency:tree` termina BUILD SUCCESS con Ice 3.7.11 en test scope; Slice sigue generado como test source. La cancelación entrega una excepción compatible con `InterruptedException` y snapshot parcial; cuando no se conoce la cardinalidad de una fuente lazy, queda desconocida. AT-06 conserva pendiente la definición externa del contrato de emisión/oferta; esta evidencia es local y no garantiza terminar callbacks caller-owned que ignoran interrupciones.
+
+El detalle por hallazgo, límites de memoria/concurrencia y decisiones pendientes está en [`auditoria-simulador/10-remediacion-funcional.md`](auditoria-simulador/10-remediacion-funcional.md). SIM-REM-02 cerró el Quality Gate **local** del simulador; la aceptación P3/P4 y B04 siguen pendientes.
+
+## SIM-REM-02 y T15–T19 — validación local de datos (2026-11-29)
+
+**SIM-REM-02:** `mvn -f src/simulador-ami/pom.xml clean verify` terminó `BUILD SUCCESS`: Surefire 68 + Failsafe 15 = 83, sin fallos, errores u omitidas. La cobertura focal incluye conservación energética/Last Gasp, DST, cancelación con métricas parciales, Unicode, streams duplicados y el contrato Ice test-only. `dependency:tree -Dscope=test` confirma Ice 3.7.11 en `test`; `-Dscope=runtime` no muestra dependencias; el JAR no contiene Slice ni clases de pruebas. `auditoria-simulador/11-cierre-local.md` separa las dependencias externas y conserva SIM-T14-01 como limitación.
+
+**SSH / AT-08:** el intento de lectura a `10.147.20.65:22` conectó con OpenSSH Ubuntu 9.6p1 pero fue rechazado en verificación de clave de host antes de autenticar (`Host key verification failed`, Ed25519 `SHA256:xP1Z4YgaS2uidLi4hSex/AKtQAo2XlMAwJSu93jPy30`). No se cambió `known_hosts` ni se accedió a archivos. AT-08 real no está probado. El inspector `scripts/datos/inspeccionar-remoto.ps1` toma solo tamaño y ventanas pequeñas; su parser PowerShell/guardas de solo lectura pasaron `scripts/datos/tests/inspector-script-test.ps1` sin contactar el servidor.
+
+**Lector genérico / AT-09–11 local:** `CsvStreamingReaderTest` ejecuta 7 pruebas con entradas temporales pequeñas (no son muestras del dataset). Comprueba UTF-8/BOM, separador explícito, comillas y multilinea, batches, filas de columnas incorrectas, cabeceras duplicadas, sintaxis/charset inválidos, mapeo por roles, error de conversión, cuarentena, SHA-256 y conciliación `input = prepared + rejected`. `DatasetR7CompatibilityTest` añade una prueba sintética de filas mapeadas a observaciones R7, procedencia verificada y balance por transformador. No afirma validación de topología docente, orden cronológico real, reinicio, idempotencia del sink o comparación con balances.
+
+**Resultado Maven:** `mvn -f src/analitica-comun/pom.xml clean verify` terminó `BUILD SUCCESS`, 125 pruebas, cero fallos, errores u omitidas. El primer intento tuvo una aserción demasiado estricta sobre el orden de callback de diagnósticos en el lector por lotes; se ajustó a la garantía implementada (posición/código por fila, sin prometer orden global del sink) y las ejecuciones finales pasaron. No se instaló software en el servidor ni se ejecutaron cargas.

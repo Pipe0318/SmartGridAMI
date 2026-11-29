@@ -8,7 +8,7 @@
     <artifactId>simulador-ami</artifactId>
     <version>0.1.0-SNAPSHOT</version>
     <name>Smart Grid AMI - Simulador Persona 2</name>
-    <description>Esqueleto local del simulador AMI de Persona 2.</description>
+    <description>Dominio topológico y generación determinista de telemetría AMI de Persona 2.</description>
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -24,6 +24,7 @@
             <groupId>com.zeroc</groupId>
             <artifactId>ice</artifactId>
             <version>${ice.version}</version>
+            <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>org.junit.jupiter</groupId>

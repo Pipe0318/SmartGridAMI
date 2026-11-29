@@ -5,10 +5,10 @@ Fuente: división completa de Personas 1–4 comunicada por el usuario el 28-11-
 ## Frontera de escritura (lista positiva)
 - `src/simulador-ami/`: generador concurrente, dispositivos, R12, eventos, adaptador emisor Ice, escenarios configurables, métricas locales, pruebas propias y stubs de test.
 - `src/analitica-comun/`: biblioteca Java pura R7, normalización matemática, balances y clasificación, fixtures, pruebas y comparador de resultados ya exportados.
-- `scripts/datos/`: inspección, mapeo, validación, carga histórica autorizada, manifiestos, conciliación y pruebas propias.
+- `scripts/datos/`: inspección, mapeo, validación/normalización, preparación streaming por lotes, manifiestos, conciliación y pruebas propias. La persistencia definitiva corresponde al dueño de cada arquitectura.
 - `docs/specs/persona-2/`: excepción exclusivamente documental para estas especificaciones, registro de decisiones y aportes propios; no es un módulo de aplicación. Si el equipo no acepta esta ubicación, conservar las specs fuera del repositorio hasta acordarla.
 
-Solo crear ancestros indispensables. Leer rutas ajenas para compatibilidad; no crear, editar, renombrar, borrar, formatear, generar archivos ni preparar commits que las afecten. Prohibidos cambios en raíz, contratos globales, configuración CI/Git o infraestructura. No introducir servicios productivos de prueba como sustitutos de los módulos ajenos. Validar cambios rastreados y no rastreados comparando inventario inicial/final, sin revertir cambios de terceros. Los scripts no modificarán esquemas, migraciones o servicios ajenos; una carga real requiere destino, permisos y esquema aprobados. Si falta una dependencia externa, registrar bloqueo y entregar contrato propuesto/fixture al dueño, nunca implementarla por él.
+Solo crear ancestros indispensables. Leer rutas ajenas para compatibilidad; no crear, editar, renombrar, borrar, formatear, generar archivos ni preparar commits que las afecten. Prohibidos cambios en raíz, contratos globales, configuración CI/Git o infraestructura. No introducir servicios productivos de prueba como sustitutos de los módulos ajenos. Validar cambios rastreados y no rastreados comparando inventario inicial/final, sin revertir cambios de terceros. Los scripts no implementan/configuran motores, esquemas, conexiones, migraciones o persistencia definitiva; P2 entrega interfaces/lotes/manifiestos a sus responsables. Si falta una dependencia externa, registrar bloqueo y entregar contrato propuesto/fixture al dueño, nunca implementarla por él.
 
 ## Matriz de responsabilidades
 | Persona | Propiedad | Responsabilidades (resumen de F6) | Interacción permitida de P2 |
@@ -25,7 +25,7 @@ Los cuatro participan en ejecución y análisis de experimentos. P2 puede ejecut
 |---|---|---|---|
 | Contrato lógico R12, fixture, escenarios y adaptador emisor Ice | P3/P4; P1 verifica coherencia | pruebas contra stub, configuración de destino, logs de emisión | P3/P4 aprueban Slice/endpoints y desarrollan receptores |
 | JAR R7 y contrato Java, política y fixtures | P3/P4 | build reproducible, versión, pruebas matemáticas, ejemplo de invocación local | P3 integra ejecución secuencial; P4 integra partición, workers y reducción |
-| Dataset histórico normalizado/versionado y manifiesto | P3/P4 | mapeo, calidad, cobertura, conciliación, carga autorizada | responsables de cada arquitectura habilitan almacenamiento/esquema y consultan el mismo dataset |
+| Dataset histórico normalizado/versionado y manifiesto | P3/P4 | mapeo, calidad, cobertura, digest y lotes preparados | responsables de cada arquitectura conectan su persistencia y verifican consulta sobre la versión lógica entregada |
 | Agenda reproducible, métricas del emisor, oráculos y comparador | P4 | semilla, digest, IDs, logs y resultados esperados | P4 crea harness, coordina mediciones y consolida resultados comparativos con el equipo |
 | Evidencia y decisiones de los módulos propios | P1 y equipo | README propios, pruebas reales, limitaciones, registro IAG | P1 consolida secciones 1–4; equipo acuerda consolidación de sección experimental |
 

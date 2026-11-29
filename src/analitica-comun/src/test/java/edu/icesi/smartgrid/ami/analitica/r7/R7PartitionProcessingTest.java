@@ -151,6 +151,16 @@ class R7PartitionProcessingTest {
                 NORMALIZATION, UTC, POLICY, snapshot);
         NormalizationResult authentic = normalizedMonth(base, JAN, "100", "80").getFirst();
         assertEquals(1, base.validatePartitions(List.of(authentic), JAN).size());
+        assertThrows(IllegalArgumentException.class,
+                () -> base.validatePartitions(List.of(authentic, authentic), JAN),
+                "the same device-month partition cannot be accounted twice");
+
+        TransformerBalancePartition missingPopulation = base.balanceTransformer(
+                TRANSFORMER, JAN, List.of(authentic));
+        assertEquals(BalanceQualityStatus.INCOMPLETE, missingPopulation.balance().qualityStatus());
+        assertTrue(missingPopulation.balance().qualityFlags()
+                .contains(QualityFlag.MISSING_EXPECTED_SMART_METER));
+        assertEquals(EnergyClassification.NOT_EVALUABLE, missingPopulation.balance().classification());
 
         NormalizationResult untrusted = new NormalizationResult(authentic.dataVersion(), authentic.topologyVersion(),
                 authentic.normalizationPolicyVersion(), authentic.deviceId(), authentic.meterKind(), authentic.month(),
