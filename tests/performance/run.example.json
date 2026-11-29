@@ -1,0 +1,17 @@
+{
+  "scenario": "steady-PENDING_TEAM_PARAMETERS",
+  "datasetVersion": "PENDING",
+  "libraryCommit": "5ecdd78bededacabb65b842d50b7ca977ceb326e",
+  "policyVersion": "PENDING",
+  "hardwareAndResourceLimits": "PENDING",
+  "scheduleFile": "PENDING-P2-SCHEDULE.jsonl",
+  "scheduleSha256": "PENDING",
+  "plannedMessages": 100,
+  "emitterTimeoutSeconds": 60,
+  "collectorTimeoutSeconds": 45,
+  "maxIds": 1000000,
+  "targets": {
+    "monolith": { "emitterCommand": null, "collectorCommand": null },
+    "distributed": { "emitterCommand": null, "collectorCommand": ["node", "collect-distributed.mjs", "http://127.0.0.1:8080", "{outputDir}", "30"] }
+  }
+}

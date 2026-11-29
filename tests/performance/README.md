@@ -1,8 +1,8 @@
 # Validación experimental — Persona 4
 
-Estado 2026-11-29: **preparación documental; harness y pruebas aplazados**. No hay resultados de carga. P4 implementa y dirige; los cuatro participan en ejecución y análisis. Este protocolo recoge `docs/specs/persona-2/09-testing.md` y separa ACK de cola, persistencia final y notificación.
+Estado actualizado 2026-11-29: **harness, recolector distribuido, sampler Docker, exportador y comparador R7 implementados; ejecución comparativa aplazada**. Nueve verificaciones offline pasaron, sin carga real. No hay resultados experimentales. P4 implementa y dirige; los cuatro participan en ejecución y análisis. Este protocolo recoge `docs/specs/persona-2/09-testing.md` y separa ACK de cola, procesamiento final y notificación. Comandos, contrato de logs y límites en [HERRAMIENTAS.md](HERRAMIENTAS.md).
 
-## Gates antes de desarrollar/ejecutar el harness
+## Gates antes de ejecutar las comparativas
 
 1. P1 entrega deployment, patrones y QAW aprobados. Las cifras 800000/2000000 medidores y 15–25 millones diarios no son carga ya conciliada: resolver su discrepancia con cadencia 30/60 segundos antes de traducirlas a tasas.
 2. P2 entrega simulador Ice funcional con replay de agenda, semilla, IDs y digest, métricas del emisor y capacidad contra stub; P2/P3/P4 acuerdan Slice/códigos/ACK.
@@ -40,4 +40,4 @@ En R7, comparar todas las claves entidad/mes, población, energías, nulos, cali
 
 P1 revisa QAW y condiciones; P2 controla agenda, datos, capacidad del emisor y oráculos; P3 verifica baseline y dashboard; P4 coordina, instrumenta y conserva resultados. Los cuatro analizan errores y trade-offs. Conservar por corrida manifiesto (`manifest.example.json`), agenda/digest, versiones/commits, eventos por ID con timestamps y etapas, métricas crudas de recursos, salidas R7 canónicas y resumen. Revisar el manifiesto de ejemplo: sus valores null indican datos obligatorios aún no disponibles, no defaults ejecutables.
 
-El futuro harness deberá fallar temprano si falta un gate o si cambian versiones/digest, ofrecer una ejecución por destino y escribir evidencia sin modificar los módulos ajenos. Conservar resultados reales fuera de Git hasta revisar su tamaño y contenido; no publicar secretos ni datos docentes.
+El harness valida configuración y digest, ofrece una ejecución por destino y conserva evidencia sin modificar módulos ajenos. Requiere comandos reales de emisor/recolector; el ejemplo es deliberadamente incompleto y no inicia una carga ficticia. Los gates arquitectónicos/experimentales siguen siendo una revisión coordinada del equipo, no un estado aprobado automáticamente por compilar. Conservar resultados reales fuera de Git hasta revisar tamaño y contenido; no publicar secretos ni datos docentes.
