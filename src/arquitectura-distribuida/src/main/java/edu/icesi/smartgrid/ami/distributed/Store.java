@@ -6,7 +6,7 @@ import java.sql.*;
 import java.util.*;
 
 /** PostgreSQL durable broker. Every call owns its connection; no connection is shared by workers. */
-public final class Store {
+public final class Store implements WorkQueue {
     private final Config config;
     public Store(Config config) { this.config = config; }
     Connection open() throws SQLException {
@@ -122,19 +122,69 @@ public final class Store {
             update(db, "INSERT INTO p4_results VALUES (?,?::jsonb)", job.id(), result);
             if (job.kind().equals("TELEMETRY")) {
                 var p = Json.read(job.payload()).get("payload");
+                update(db, "INSERT INTO p4_telemetry VALUES (?::timestamp,?,?,?,?,?,?,?)", p.get("timestamp").asText(), job.id(), p.get("meterId").asText(), p.get("transformerId").asText(), p.get("voltageRms").asDouble(), p.get("activePower").asDouble(), p.get("cumulativeKwh").decimalValue(), p.get("eventCode").asText());
                 update(db, "INSERT INTO p4_network_state VALUES (?,?,?,?) ON CONFLICT(meter_id) DO UPDATE SET measured_at=EXCLUDED.measured_at,event_code=EXCLUDED.event_code,message_id=EXCLUDED.message_id WHERE EXCLUDED.measured_at>p4_network_state.measured_at OR (EXCLUDED.measured_at=p4_network_state.measured_at AND EXCLUDED.message_id>p4_network_state.message_id)",
                         p.get("meterId").asText(), p.get("timestamp").asText(), p.get("eventCode").asText(), job.id());
             }
             if (notify) {
-                // Allocate cursors under one commit-order lock; SSE never skips a late transaction.
-                try (var statement = sql(db, "SELECT pg_advisory_xact_lock(41002)")) { statement.execute(); }
                 String event = job.kind().equals("ANNUAL")
                         ? Json.write(Map.of("messageId", job.id(), "runId", job.run(), "kind", "ANNUAL", "status", "COMPLETED"))
                         : result;
-                update(db, "INSERT INTO p4_notifications(job_id,event_type,payload) VALUES (?,?,?::jsonb)", job.id(), job.kind(), event);
+                update(db, "INSERT INTO p4_outbox(event_id,payload) VALUES (?,?::jsonb)", job.id(), event);
             }
             return true;
         });
+    }
+    @FunctionalInterface public interface Publisher { void publish(String id, String payload) throws Exception; }
+    public boolean relayOne(Publisher publisher) throws Exception {
+        return transaction(db -> {
+            try (var statement = sql(db, "SELECT event_id,payload::text,attempts FROM p4_outbox WHERE NOT published AND available_at<=clock_timestamp() ORDER BY available_at,event_id LIMIT 1 FOR UPDATE SKIP LOCKED"); var rows = statement.executeQuery()) {
+                if (!rows.next()) return false;
+                String id = rows.getString(1); int attempts = rows.getInt(3) + 1;
+                try {
+                    publisher.publish(id, rows.getString(2));
+                    update(db, "UPDATE p4_outbox SET published=TRUE,attempts=?,published_at=clock_timestamp() WHERE event_id=?", attempts, id);
+                } catch (Exception failure) {
+                    update(db, "UPDATE p4_outbox SET attempts=?,available_at=clock_timestamp()+(? * interval '1 second') WHERE event_id=?", attempts, Math.min(60, 1 << Math.min(attempts, 6)), id);
+                    System.err.println("Publicacion pendiente: " + failure.getClass().getSimpleName());
+                }
+                return true;
+            }
+        });
+    }
+    public boolean consumeEvent(String id, String payload) throws Exception {
+        var event = Json.read(payload);
+        if (!id.equals(Json.text(event, "messageId"))) throw new IllegalArgumentException("Identidad de evento inconsistente");
+        String canonical = Json.write(event), fingerprint = hash(canonical);
+        return transaction(db -> {
+            // Commit-order lock prevents cursor gaps from hiding a late committed event.
+            try (var lock = sql(db, "SELECT pg_advisory_xact_lock(41002)")) { lock.execute(); }
+            try (var statement = sql(db, "SELECT fingerprint FROM p4_inbox WHERE event_id=?", id); var prior = statement.executeQuery()) {
+                if (prior.next()) {
+                    if (!prior.getString(1).equals(fingerprint)) throw new IllegalArgumentException("Evento duplicado con otro contenido");
+                    update(db, "UPDATE p4_inbox SET duplicates=duplicates+1 WHERE event_id=?", id);
+                    return false;
+                }
+            }
+            update(db, "INSERT INTO p4_inbox(event_id,fingerprint) VALUES (?,?)", id, fingerprint);
+            if (event.path("kind").asText().equals("TELEMETRY")) {
+                var p = event.get("payload");
+                update(db, "INSERT INTO p4_cod_state VALUES (?,?,?,?) ON CONFLICT(meter_id) DO UPDATE SET measured_at=EXCLUDED.measured_at,event_code=EXCLUDED.event_code,message_id=EXCLUDED.message_id WHERE EXCLUDED.measured_at>p4_cod_state.measured_at OR (EXCLUDED.measured_at=p4_cod_state.measured_at AND EXCLUDED.message_id>p4_cod_state.message_id)", Json.text(p,"meterId"), Json.text(p,"timestamp"), Json.text(p,"eventCode"), id);
+            }
+            update(db, "INSERT INTO p4_notifications(job_id,event_type,payload) VALUES (?,?,?::jsonb)", id, Json.text(event,"kind"), canonical);
+            return true;
+        });
+    }
+    public Map<String,Object> snapshot() throws Exception {
+        try (var db = open()) {
+            db.setTransactionIsolation(Connection.TRANSACTION_REPEATABLE_READ); db.setAutoCommit(false);
+            var states = new ArrayList<Map<String,Object>>(); long cursor;
+            try (var s=sql(db,"SELECT COALESCE(MAX(cursor),0) FROM p4_notifications");var r=s.executeQuery()) { r.next(); cursor=r.getLong(1); }
+            try (var s=sql(db,"SELECT d.id,d.transformer_id,s.measured_at,s.event_code,s.message_id FROM p4_devices d LEFT JOIN p4_cod_state s ON s.meter_id=d.id WHERE d.source_kind<>'FIELD_TERMINAL' ORDER BY d.id");var r=s.executeQuery()) {
+                while(r.next()) { var row=new LinkedHashMap<String,Object>(); row.put("meterId",r.getString(1));row.put("transformerId",r.getString(2));row.put("timestamp",r.getString(3));row.put("eventCode",r.getString(4));row.put("messageId",r.getString(5));states.add(row); }
+            }
+            db.commit(); return Map.of("cursor",Long.toString(cursor),"devices",states);
+        }
     }
     public void fail(Job job, boolean permanent, String code) throws SQLException {
         try (var db = open()) {
