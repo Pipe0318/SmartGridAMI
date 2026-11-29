@@ -16,6 +16,7 @@ public final class TestSuite {
     public static void main(String[] args) {
         BootstrapTests.run();
        DomainTests.run();
+       EventTests.run();
        System.out.println("PRUEBAS OK: " + passed);
     }
 }
