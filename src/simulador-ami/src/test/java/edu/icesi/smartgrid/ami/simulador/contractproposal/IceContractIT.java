@@ -31,8 +31,31 @@ import com.zeroc.Ice.ObjectAdapter;
 import com.zeroc.Ice.ObjectPrx;
 import com.zeroc.Ice.Properties;
 import com.zeroc.Ice.Util;
+import edu.icesi.smartgrid.ami.simulador.domain.Circuit;
+import edu.icesi.smartgrid.ami.simulador.domain.EntityId;
+import edu.icesi.smartgrid.ami.simulador.domain.FieldTerminal;
+import edu.icesi.smartgrid.ami.simulador.domain.MacroMeter;
+import edu.icesi.smartgrid.ami.simulador.domain.SmartMeter;
+import edu.icesi.smartgrid.ami.simulador.domain.Transformer;
+import edu.icesi.smartgrid.ami.simulador.execution.SimulationRunner;
+import edu.icesi.smartgrid.ami.simulador.generation.TelemetryReading;
+import edu.icesi.smartgrid.ami.simulador.scenario.FieldReportGenerator;
+import edu.icesi.smartgrid.ami.simulador.topology.TopologySnapshot;
+import edu.icesi.smartgrid.ami.simulador.transport.BoundedAttemptRegistry;
+import edu.icesi.smartgrid.ami.simulador.transport.IceClientConfiguration;
+import edu.icesi.smartgrid.ami.simulador.transport.ProvisionalIceTransportAdapter;
+import edu.icesi.smartgrid.ami.simulador.transport.TransportResult;
+import edu.icesi.smartgrid.ami.simulador.transport.TransportEnvelope;
+import edu.icesi.smartgrid.ami.simulador.transport.TransportEmissionHandler;
+import java.math.BigDecimal;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
@@ -42,6 +65,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -210,6 +234,356 @@ class IceContractIT {
         assertTrue(server.telemetryServant.allCallsHadNetworkConnection());
     }
 
+    @Test
+    void t13RoutesRunnerTelemetryAndFieldReportsThroughSeparateLoopbackProxies() throws Exception {
+        ProvisionalIceTransportAdapter adapter = ProvisionalIceTransportAdapter.connect(iceConfiguration(Duration.ofSeconds(2)));
+        BoundedAttemptRegistry attempts = new BoundedAttemptRegistry(8);
+        EntityId smartId = new EntityId("SM-T13");
+        EntityId macroId = new EntityId("MM-T13");
+        EntityId transformerId = new EntityId("TR-1");
+        EntityId terminalId = new EntityId("FT-1");
+        TelemetryReading smartReading = reading(smartId, transformerId, "2026-01-01 00:00:00", "Normal");
+        TelemetryReading macroReading = reading(macroId, transformerId, "2026-01-01 00:00:00", "VoltageDrop");
+        ami.p2contractproposalv1.SourceKind expectedSmartSource = SourceKind.SmartMeter;
+        ami.p2contractproposalv1.SourceKind expectedMacroSource = SourceKind.MacroMeter;
+
+        SimulationRunner.RunSummary summary;
+        try (TransportEmissionHandler handler = new TransportEmissionHandler("t13-run", adapter, attempts)) {
+            List<SimulationRunner.DeviceStream> streams = List.of(
+                    new SimulationRunner.DeviceStream(smartId,
+                            edu.icesi.smartgrid.ami.simulador.execution.SimulationRunner.SourceKind.SMART_METER,
+                            List.of(smartReading).iterator()),
+                    new SimulationRunner.DeviceStream(macroId,
+                            edu.icesi.smartgrid.ami.simulador.execution.SimulationRunner.SourceKind.MACRO_METER,
+                            List.of(macroReading).iterator()),
+                    new SimulationRunner.DeviceStream(terminalId,
+                            edu.icesi.smartgrid.ami.simulador.execution.SimulationRunner.SourceKind.FIELD_TERMINAL,
+                            fieldReportIterator(terminalId)));
+            summary = SimulationRunner.run(streams.iterator(), runOptions(3), handler);
+        }
+
+        assertTrue(adapter.isClosed(), "the handler closes its owned Ice communicator");
+        assertEquals(3, summary.completedEmissions());
+        assertEquals(0, summary.failedEmissions());
+        assertEquals(3, attempts.snapshot().size());
+        List<TelemetryEnvelope> telemetry = server.telemetryServant.receivedMessages();
+        assertEquals(2, telemetry.size());
+        TelemetryEnvelope smart = telemetry.stream()
+                .filter(value -> value.payload.meterId.equals("SM-T13")).findFirst().orElseThrow();
+        TelemetryEnvelope macro = telemetry.stream()
+                .filter(value -> value.payload.meterId.equals("MM-T13")).findFirst().orElseThrow();
+        assertEquals(expectedSmartSource, smart.metadata.sourceKind);
+        assertEquals(expectedMacroSource, macro.metadata.sourceKind);
+        assertEquals("t13-run", smart.metadata.runId);
+        assertEquals(1L, smart.metadata.sequenceNumber);
+        assertEquals(1L, macro.metadata.sequenceNumber);
+        assertEquals(smart.metadata.messageId, attempts.snapshot().stream()
+                .filter(attempt -> attempt.message().deviceId().equals(smartId))
+                .findFirst().orElseThrow().message().messageId());
+        assertTrue(smart.metadata.messageId.startsWith("p2-local:"));
+        assertEquals("SM-T13", smart.payload.meterId);
+        assertEquals("TR-1", smart.payload.transformerId);
+        assertEquals("2026-01-01 00:00:00", smart.payload.timestamp);
+        assertEquals(120.125, smart.payload.voltageRms, 0.0);
+        assertEquals(1.25, smart.payload.activePower, 0.0);
+        assertEquals(8.375, smart.payload.cumulativeKwh, 0.0);
+        assertEquals(TelemetryEventCode.Normal, smart.payload.eventCode);
+        assertEquals(TelemetryEventCode.VoltageDrop, macro.payload.eventCode);
+        assertTrue(server.telemetryServant.allCallsHadNetworkConnection());
+
+        assertEquals(1, server.fieldReportServant.receivedMessages().size());
+        FieldReportEnvelope receivedReport = server.fieldReportServant.receivedMessages().getFirst();
+        assertEquals("FT-1", receivedReport.payload.terminalId);
+        assertEquals(AffectedAssetKind.Transformer, receivedReport.payload.affectedAssetKind);
+        assertEquals("TR-1", receivedReport.payload.affectedAssetId);
+        assertEquals(FieldReportKind.TransformerOverloaded, receivedReport.payload.reportKind);
+        assertEquals("2026-01-01 00:00:00", receivedReport.payload.reportedAt);
+        assertEquals(SourceKind.FieldTerminal, receivedReport.metadata.sourceKind);
+        assertEquals("t13-run", receivedReport.metadata.runId);
+        assertEquals(1L, receivedReport.metadata.sequenceNumber);
+        assertTrue(receivedReport.metadata.messageId.startsWith("p2-local:"));
+        assertTrue(server.fieldReportServant.allCallsHadNetworkConnection());
+        assertTrue(server.telemetryServant.receivedMessages().size() == 2,
+                "field report traffic must remain off the R12 telemetry operation");
+    }
+
+    @Test
+    void t13KeepsConcurrentDeviceSequenceAndCorrelatesEveryLoopbackResponse() throws Exception {
+        DispatchGate gate = server.telemetryServant.blockNext(2);
+        ProvisionalIceTransportAdapter adapter = ProvisionalIceTransportAdapter.connect(iceConfiguration(Duration.ofSeconds(2)));
+        BoundedAttemptRegistry attempts = new BoundedAttemptRegistry(8);
+        List<SimulationRunner.DeviceStream> streams = List.of(
+                meterStream("SM-A", "TR-A"), meterStream("SM-B", "TR-B"), meterStream("SM-C", "TR-C"));
+
+        try (ExecutorService coordinator = Executors.newSingleThreadExecutor();
+                TransportEmissionHandler handler = new TransportEmissionHandler("concurrent-run", adapter, attempts)) {
+            Future<SimulationRunner.RunSummary> running = coordinator.submit(() ->
+                    SimulationRunner.run(streams.iterator(), runOptions(2, 1), handler));
+            assertTrue(gate.arrived.await(3, TimeUnit.SECONDS),
+                    "two T12 workers should arrive at the separate loopback servant concurrently");
+            gate.release.countDown();
+            SimulationRunner.RunSummary summary = running.get(3, TimeUnit.SECONDS);
+            assertEquals(6, summary.completedEmissions());
+            assertEquals(0, summary.failedEmissions());
+            assertEquals(3, summary.peakOutstandingStreams());
+            assertTrue(summary.peakPendingStreams() <= 1);
+        } finally {
+            gate.release.countDown();
+        }
+
+        Map<String, List<Long>> sequencesByMeter = server.telemetryServant.receivedMessages().stream()
+                .collect(Collectors.groupingBy(message -> message.payload.meterId,
+                        Collectors.mapping(message -> message.metadata.sequenceNumber, Collectors.toList())));
+        assertEquals(List.of(1L, 2L), sequencesByMeter.get("SM-A").stream().sorted().toList());
+        assertEquals(List.of(1L, 2L), sequencesByMeter.get("SM-B").stream().sorted().toList());
+        assertEquals(List.of(1L, 2L), sequencesByMeter.get("SM-C").stream().sorted().toList());
+        assertEquals(6, attempts.snapshot().size());
+        assertTrue(attempts.snapshot().stream().allMatch(attempt ->
+                attempt.result().outcome() == TransportResult.Outcome.ACKNOWLEDGED
+                        && attempt.message().messageId().equals(attempt.result().messageId())));
+        assertTrue(server.telemetryServant.maximumConcurrentDispatches() > 1);
+        assertTrue(server.telemetryServant.allCallsHadNetworkConnection());
+    }
+
+    @Test
+    void t13ClassifiesLoopbackTimeoutAsAmbiguousWithoutRetryOrFalseRejection() throws Exception {
+        DispatchGate gate = server.telemetryServant.blockNext(1);
+        ProvisionalIceTransportAdapter adapter = ProvisionalIceTransportAdapter.connect(iceConfiguration(Duration.ofMillis(250)));
+        BoundedAttemptRegistry attempts = new BoundedAttemptRegistry(4);
+
+        try (TransportEmissionHandler handler = new TransportEmissionHandler("timeout-run", adapter, attempts)) {
+            SimulationRunner.RunSummary summary = runOne(handler, "SM-TIMEOUT", "TR-1");
+            assertTrue(gate.arrived.await(3, TimeUnit.SECONDS), "the server received the timed-out invocation");
+            assertEquals(1, summary.failedEmissions());
+            assertEquals(1, server.telemetryServant.remoteDispatchCount());
+        } finally {
+            gate.release.countDown();
+        }
+
+        assertEquals(1, attempts.snapshot().size(), "one attempt; no unapproved retry");
+        assertEquals(TransportResult.Outcome.TIMED_OUT, attempts.snapshot().getFirst().result().outcome());
+        assertTrue(attempts.snapshot().getFirst().result().remoteStatus().isEmpty());
+    }
+
+    @Test
+    void t13PreservesExplicitNegativeReceiptAndDoesNotRetry() throws Exception {
+        server.telemetryServant.respondNext(
+                ReceiptStatus.Rejected, AcknowledgementLevel.Validated, "PROVISIONAL-REJECT");
+        ProvisionalIceTransportAdapter adapter = ProvisionalIceTransportAdapter.connect(iceConfiguration(Duration.ofSeconds(2)));
+        BoundedAttemptRegistry attempts = new BoundedAttemptRegistry(4);
+
+        try (TransportEmissionHandler handler = new TransportEmissionHandler("reject-run", adapter, attempts)) {
+            SimulationRunner.RunSummary summary = runOne(handler, "SM-REJECT", "TR-1");
+            assertEquals(1, summary.failedEmissions());
+        }
+
+        assertEquals(1, server.telemetryServant.remoteDispatchCount());
+        assertEquals(1, attempts.snapshot().size());
+        assertEquals(TransportResult.Outcome.REJECTED, attempts.snapshot().getFirst().result().outcome());
+        assertEquals("Rejected", attempts.snapshot().getFirst().result().remoteStatus().orElseThrow());
+        assertEquals("PROVISIONAL-REJECT", attempts.snapshot().getFirst().result().reasonCode().orElseThrow());
+    }
+
+    @Test
+    void t13DoesNotConfirmReceiptWithoutAcknowledgementEvidence() throws Exception {
+        server.telemetryServant.respondNext(
+                ReceiptStatus.Accepted, AcknowledgementLevel.None, "");
+        ProvisionalIceTransportAdapter adapter = ProvisionalIceTransportAdapter.connect(iceConfiguration(Duration.ofSeconds(2)));
+        BoundedAttemptRegistry attempts = new BoundedAttemptRegistry(4);
+
+        try (TransportEmissionHandler handler = new TransportEmissionHandler("no-ack-run", adapter, attempts)) {
+            SimulationRunner.RunSummary summary = runOne(handler, "SM-NO-ACK", "TR-1");
+            assertEquals(1, summary.failedEmissions());
+        }
+
+        assertEquals(1, server.telemetryServant.remoteDispatchCount());
+        assertEquals(TransportResult.Outcome.UNCLASSIFIED_RESPONSE,
+                attempts.snapshot().getFirst().result().outcome());
+    }
+
+    @Test
+    void t13RejectsReceiptCorrelatedToDifferentMessage() throws Exception {
+        server.telemetryServant.respondNextWithMessageId(
+                "different-correlation", ReceiptStatus.Accepted, AcknowledgementLevel.Received, "");
+        ProvisionalIceTransportAdapter adapter = ProvisionalIceTransportAdapter.connect(iceConfiguration(Duration.ofSeconds(2)));
+        BoundedAttemptRegistry attempts = new BoundedAttemptRegistry(4);
+
+        try (TransportEmissionHandler handler = new TransportEmissionHandler("wrong-id-run", adapter, attempts)) {
+            SimulationRunner.RunSummary summary = runOne(handler, "SM-WRONG-ID", "TR-1");
+            assertEquals(1, summary.failedEmissions());
+        }
+
+        assertEquals(1, server.telemetryServant.remoteDispatchCount());
+        assertEquals(TransportResult.Outcome.PROTOCOL_ERROR,
+                attempts.snapshot().getFirst().result().outcome());
+    }
+
+    @Test
+    void t13ReportsUnavailableServerAsConnectionFailure() throws Exception {
+        ProvisionalIceTransportAdapter adapter = ProvisionalIceTransportAdapter.connect(iceConfiguration(Duration.ofSeconds(1)));
+        server.stopServer();
+        BoundedAttemptRegistry attempts = new BoundedAttemptRegistry(4);
+
+        try (TransportEmissionHandler handler = new TransportEmissionHandler("offline-run", adapter, attempts)) {
+            SimulationRunner.RunSummary summary = runOne(handler, "SM-OFFLINE", "TR-1");
+            assertEquals(1, summary.failedEmissions());
+        }
+
+        assertEquals(1, attempts.snapshot().size());
+        assertEquals(TransportResult.Outcome.CONNECTION_FAILED, attempts.snapshot().getFirst().result().outcome());
+    }
+
+    @Test
+    void t13DoesNotInventAnEnumForUnknownCallerEventCodes() throws Exception {
+        ProvisionalIceTransportAdapter adapter = ProvisionalIceTransportAdapter.connect(iceConfiguration(Duration.ofSeconds(1)));
+        BoundedAttemptRegistry attempts = new BoundedAttemptRegistry(4);
+
+        try (TransportEmissionHandler handler = new TransportEmissionHandler("unknown-event-run", adapter, attempts)) {
+            SimulationRunner.RunSummary summary = runOne(handler, "SM-UNKNOWN", "TR-1", "CALLER-EVENT");
+            assertEquals(1, summary.failedEmissions());
+        }
+
+        assertTrue(server.telemetryServant.receivedMessages().isEmpty());
+        assertEquals(TransportResult.Outcome.PROTOCOL_ERROR, attempts.snapshot().getFirst().result().outcome());
+    }
+
+    @Test
+    void t13RejectsNonFiniteAndUnderflowingBigDecimalsBeforeNetworkDispatch() {
+        ProvisionalIceTransportAdapter adapter = ProvisionalIceTransportAdapter.connect(iceConfiguration(Duration.ofSeconds(1)));
+        EntityId meter = new EntityId("SM-RANGE");
+        EntityId transformer = new EntityId("TR-1");
+        try (adapter) {
+            TelemetryReading overflow = new TelemetryReading(meter, transformer, "2026-01-01 00:00:00",
+                    BigDecimal.ONE, new BigDecimal("1E+10000"), BigDecimal.ZERO, "Normal");
+            TransportResult overflowResult = adapter.send(new TransportEnvelope(
+                    "range-run", "range-overflow", SimulationRunner.SourceKind.SMART_METER,
+                    meter, 1, overflow));
+            assertEquals(TransportResult.Outcome.PROTOCOL_ERROR, overflowResult.outcome());
+
+            TelemetryReading underflow = new TelemetryReading(meter, transformer, "2026-01-01 00:00:00",
+                    BigDecimal.ONE, new BigDecimal("1E-10000"), BigDecimal.ZERO, "Normal");
+            TransportResult underflowResult = adapter.send(new TransportEnvelope(
+                    "range-run", "range-underflow", SimulationRunner.SourceKind.SMART_METER,
+                    meter, 2, underflow));
+            assertEquals(TransportResult.Outcome.PROTOCOL_ERROR, underflowResult.outcome());
+        }
+        assertEquals(0, server.telemetryServant.remoteDispatchCount(),
+                "values outside finite non-zero double range must be rejected before TCP dispatch");
+    }
+
+    @Test
+    void t13CancellationWithBoundedInvocationTimeoutClosesClientCommunicator() throws Exception {
+        DispatchGate gate = server.telemetryServant.blockNext(1);
+        ProvisionalIceTransportAdapter adapter = ProvisionalIceTransportAdapter.connect(iceConfiguration(Duration.ofMillis(300)));
+        BoundedAttemptRegistry attempts = new BoundedAttemptRegistry(4);
+        TransportEmissionHandler handler = new TransportEmissionHandler("cancel-run", adapter, attempts);
+        CountDownLatch coordinatorFinished = new CountDownLatch(1);
+        AtomicBoolean interruptionRestored = new AtomicBoolean();
+        AtomicReference<Throwable> unexpected = new AtomicReference<>();
+        Thread coordinator = new Thread(() -> {
+            try {
+                runOne(handler, "SM-CANCEL", "TR-1");
+                unexpected.set(new AssertionError("runner should propagate coordinator cancellation"));
+            } catch (InterruptedException expected) {
+                interruptionRestored.set(Thread.currentThread().isInterrupted());
+            } catch (Throwable failure) {
+                unexpected.set(failure);
+            } finally {
+                try {
+                    handler.close();
+                } catch (Throwable closeFailure) {
+                    unexpected.compareAndSet(null, closeFailure);
+                } finally {
+                    coordinatorFinished.countDown();
+                }
+            }
+        }, "t13-loopback-cancel-test");
+
+        coordinator.start();
+        try {
+            assertTrue(gate.arrived.await(3, TimeUnit.SECONDS), "the slow server receives the request first");
+            coordinator.interrupt();
+            assertTrue(coordinatorFinished.await(3, TimeUnit.SECONDS),
+                    "bounded Ice invocation and runner shutdown must finish after cancellation");
+        } finally {
+            gate.release.countDown();
+            coordinator.interrupt();
+            coordinator.join(3000);
+        }
+
+        assertTrue(!coordinator.isAlive(), "coordinator thread has terminated");
+        assertTrue(adapter.isClosed(), "handler closes its owned Ice communicator on cancellation");
+        assertTrue(interruptionRestored.get());
+        assertEquals(null, unexpected.get());
+        assertEquals(1, server.telemetryServant.remoteDispatchCount());
+    }
+
+    private IceClientConfiguration iceConfiguration(Duration timeout) {
+        return new IceClientConfiguration(
+                server.clientCommunicator.proxyToString(server.telemetryProxy),
+                server.clientCommunicator.proxyToString(server.fieldReportProxy),
+                timeout,
+                ZoneId.of("UTC"));
+    }
+
+    private static SimulationRunner.RunSummary runOne(
+            TransportEmissionHandler handler, String meterId, String transformerId) throws InterruptedException {
+        return runOne(handler, meterId, transformerId, "Normal");
+    }
+
+    private static SimulationRunner.RunSummary runOne(
+            TransportEmissionHandler handler, String meterId, String transformerId, String eventCode)
+            throws InterruptedException {
+        EntityId id = new EntityId(meterId);
+        TelemetryReading reading = reading(id, new EntityId(transformerId), "2026-01-01 00:00:00", eventCode);
+        List<SimulationRunner.DeviceStream> streams = List.of(new SimulationRunner.DeviceStream(
+                id, edu.icesi.smartgrid.ami.simulador.execution.SimulationRunner.SourceKind.SMART_METER,
+                List.of(reading).iterator()));
+        return SimulationRunner.run(streams.iterator(), runOptions(1), handler);
+    }
+
+    private static SimulationRunner.DeviceStream meterStream(String meterId, String transformerId) {
+        EntityId id = new EntityId(meterId);
+        return new SimulationRunner.DeviceStream(id,
+                edu.icesi.smartgrid.ami.simulador.execution.SimulationRunner.SourceKind.SMART_METER,
+                List.of(
+                        reading(id, new EntityId(transformerId), "2026-01-01 00:00:00", "Normal"),
+                        reading(id, new EntityId(transformerId), "2026-01-01 00:00:30", "Normal"))
+                        .iterator());
+    }
+
+    private static TelemetryReading reading(EntityId meterId, EntityId transformerId, String timestamp, String eventCode) {
+        return new TelemetryReading(meterId, transformerId, timestamp,
+                new BigDecimal("120.125"), new BigDecimal("1.25"), new BigDecimal("8.375"), eventCode);
+    }
+
+    private static Iterator<edu.icesi.smartgrid.ami.simulador.scenario.FieldReport> fieldReportIterator(
+            EntityId terminalId) {
+        return FieldReportGenerator.generate(topology(), terminalId, List.of(
+                new FieldReportGenerator.ScheduledReport(
+                        edu.icesi.smartgrid.ami.simulador.scenario.FieldReport.ReportKind.TRANSFORMER_OVERLOADED,
+                        new EntityId("TR-1"), Instant.parse("2026-01-01T00:00:00Z"))));
+    }
+
+    private static TopologySnapshot topology() {
+        EntityId circuitId = new EntityId("C-1");
+        EntityId transformerId = new EntityId("TR-1");
+        return new TopologySnapshot(
+                List.of(new Circuit(circuitId)),
+                List.of(new Transformer(transformerId, circuitId)),
+                List.of(new SmartMeter(new EntityId("SM-1"), transformerId)),
+                List.of(new MacroMeter(new EntityId("MM-1"), transformerId)),
+                List.of(new FieldTerminal(new EntityId("FT-1"))));
+    }
+
+    private static SimulationRunner.RunOptions runOptions(int concurrency) {
+        return runOptions(concurrency, 0);
+    }
+
+    private static SimulationRunner.RunOptions runOptions(int concurrency, int pending) {
+        return new SimulationRunner.RunOptions(concurrency, pending, Duration.ZERO, Duration.ofSeconds(2));
+    }
+
     private static TelemetryEnvelope telemetry(
             int sequence, SourceKind sourceKind, TelemetryEventCode eventCode) {
         String meterId = (sourceKind == SourceKind.MacroMeter ? "MACRO-" : "SM-") + sequence;
@@ -355,7 +729,7 @@ class IceContractIT {
         private final List<TelemetryEnvelope> received = new CopyOnWriteArrayList<>();
         private final List<Boolean> networkDispatches = new CopyOnWriteArrayList<>();
         private final AtomicReference<ReceiptPlan> nextReceipt = new AtomicReference<>(
-                new ReceiptPlan(ReceiptStatus.Accepted, AcknowledgementLevel.Persisted, ""));
+                new ReceiptPlan(null, ReceiptStatus.Accepted, AcknowledgementLevel.Persisted, ""));
         private final AtomicReference<DispatchGate> gate = new AtomicReference<>();
         private final AtomicInteger activeDispatches = new AtomicInteger();
         private final AtomicInteger maximumConcurrentDispatches = new AtomicInteger();
@@ -380,9 +754,10 @@ class IceContractIT {
                 }
                 received.add(message.clone());
                 ReceiptPlan plan = nextReceipt.getAndSet(
-                        new ReceiptPlan(ReceiptStatus.Accepted, AcknowledgementLevel.Persisted, ""));
+                        new ReceiptPlan(null, ReceiptStatus.Accepted, AcknowledgementLevel.Persisted, ""));
                 return new IngestionReceipt(
-                        message.metadata.messageId, plan.status(), plan.level(), plan.reasonCode());
+                        plan.messageId() == null ? message.metadata.messageId : plan.messageId(),
+                        plan.status(), plan.level(), plan.reasonCode());
             } finally {
                 activeDispatches.decrementAndGet();
             }
@@ -405,7 +780,12 @@ class IceContractIT {
         }
 
         void respondNext(ReceiptStatus status, AcknowledgementLevel level, String reasonCode) {
-            nextReceipt.set(new ReceiptPlan(status, level, reasonCode));
+            nextReceipt.set(new ReceiptPlan(null, status, level, reasonCode));
+        }
+
+        void respondNextWithMessageId(
+                String messageId, ReceiptStatus status, AcknowledgementLevel level, String reasonCode) {
+            nextReceipt.set(new ReceiptPlan(messageId, status, level, reasonCode));
         }
 
         DispatchGate blockNext(int expectedConcurrentCalls) {
@@ -450,7 +830,8 @@ class IceContractIT {
         }
     }
 
-    private record ReceiptPlan(ReceiptStatus status, AcknowledgementLevel level, String reasonCode) {}
+    private record ReceiptPlan(
+            String messageId, ReceiptStatus status, AcknowledgementLevel level, String reasonCode) {}
 
     private static final class DispatchGate {
         private final CountDownLatch arrived;

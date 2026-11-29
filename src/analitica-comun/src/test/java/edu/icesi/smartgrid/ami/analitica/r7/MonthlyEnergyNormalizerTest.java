@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.YearMonth;
 import java.time.ZoneId;
@@ -92,6 +93,30 @@ class MonthlyEnergyNormalizerTest {
         decimalEquals("29.25", actual.energyKwh());
         decimalEquals("1", actual.coverageFraction());
         assertEquals(EnergyQualityStatus.VALID, actual.qualityStatus());
+    }
+
+    @Test
+    void springForwardAndFallBackUseActualElapsedHoursForMonthlyEnergyAndCoverage() {
+        ZoneId newYork = ZoneId.of("America/New_York");
+        assertDstMonth(newYork, YearMonth.of(2024, 3), 743L);
+        assertDstMonth(newYork, YearMonth.of(2024, 11), 721L);
+    }
+
+    private void assertDstMonth(ZoneId zone, YearMonth month, long expectedHours) {
+        Instant monthStart = start(month, zone);
+        Instant monthEnd = end(month, zone);
+        assertEquals(expectedHours, Duration.between(monthStart, monthEnd).toHours());
+        MonthlyEnergy energy = onlyEnergy(normalize(MeterKind.SMART_METER, month,
+                fullTopology(DEVICE, MeterKind.SMART_METER, month, zone), counterPolicy(), List.of(
+                        reading(DEVICE, monthStart, "0", "dst-start-" + month,
+                                CounterReadingPhase.REGULAR, CounterTransitionKind.FIRST, 0),
+                        reading(DEVICE, monthEnd, Long.toString(expectedHours), "dst-end-" + month,
+                                CounterReadingPhase.REGULAR, CounterTransitionKind.CONTINUOUS, 0)),
+                BigDecimal.ONE, zone));
+
+        decimalEquals(Long.toString(expectedHours), energy.energyKwh());
+        decimalEquals("1", energy.coverageFraction());
+        assertEquals(EnergyQualityStatus.VALID, energy.qualityStatus());
     }
 
     @Test
