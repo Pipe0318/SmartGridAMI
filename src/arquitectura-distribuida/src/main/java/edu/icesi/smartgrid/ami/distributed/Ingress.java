@@ -60,7 +60,8 @@ public final class Ingress implements Ingestion {
         });
     }
     @Override public Receipt scheduleAnnual(String requestJson, Current current) {
-        return receive("", () -> {
+        String[] runId = {""};
+        Receipt result = receive("", () -> {
             if (annual == null) return "Unavailable";
             if (requestJson == null || requestJson.length() > 65536) throw new IllegalArgumentException("Solicitud demasiado grande");
             var request = Json.read(requestJson);
@@ -68,9 +69,12 @@ public final class Ingress implements Ingestion {
             if (!request.path("year").isIntegralNumber() || request.get("year").asInt() < 1900 || request.get("year").asInt() > 9998)
                 throw new IllegalArgumentException("Ano invalido");
             String canonical = Json.write(Json.MAPPER.convertValue(request, TreeMap.class));
+            runId[0] = Json.text(request, "runId");
             List<String> circuits = annual.circuits(canonical);
             circuits.forEach(Ingress::id);
             return store.enqueueAnnual(Json.text(request, "runId"), canonical, circuits);
         });
+        result.messageId = runId[0];
+        return result;
     }
 }

@@ -1,6 +1,6 @@
 # Persona 4: inventario, decisiones y entregas pendientes
 
-Revisión inicial: 2026-11-29. Base `main` eeae040; referencias locales `origin/develop` 0c3ff60, `origin/feature/persona-3-monolito-dashboard` 6edec4b y `origin/feat/pipe` 3f6df11. Fetch remoto no completado: el inventario describe estas referencias, no garantiza novedades del servidor.
+Revisión inicial: 2026-11-29. Base `main` eeae040; referencias locales `origin/develop` 0c3ff60, `origin/feature/persona-3-monolito-dashboard` 6edec4b y `origin/feat/pipe` 3f6df11. Fetch remoto falló por falta de credenciales (`unable to get password from user`, comprobado con prompts interactivos desactivados): el inventario describe estas referencias, no garantiza novedades del servidor.
 
 `main` contiene P3 y los modelos iniciales P2. Los commits de P3/develop ya son ancestros de main. La diferencia exclusiva de `feat/pipe` contiene normalización, calculadores, clasificación incremental, índices y auditoría R7. No fusionar toda esa rama como si fuese otro backend ni duplicar sus fórmulas. No se encontraron `model/`, diagramas, deployment definitivo ni los PDF/DOCX citados por las specs: solo están sus referencias documentales.
 

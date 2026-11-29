@@ -44,8 +44,8 @@ public final class Store {
     }
     public boolean knownDevice(String id, String transformer, String source) throws SQLException {
         try (var db = open(); var statement = sql(db,
-                "SELECT 1 FROM p4_devices WHERE id=? AND source_kind=? AND (transformer_id=? OR (? IS NULL AND transformer_id IS NULL))",
-                id, source, transformer, transformer); var rows = statement.executeQuery()) { return rows.next(); }
+                "SELECT 1 FROM p4_devices WHERE id=? AND source_kind=? AND transformer_id IS NOT DISTINCT FROM ?",
+                id, source, transformer); var rows = statement.executeQuery()) { return rows.next(); }
     }
     private static String previous(Connection db, String id, String fingerprint) throws SQLException {
         try (var statement = sql(db, "SELECT fingerprint FROM p4_jobs WHERE id=?", id); var rows = statement.executeQuery()) {
@@ -97,7 +97,7 @@ public final class Store {
                     + " AND status='RUNNING' AND lease_until<clock_timestamp() AND attempts>=?", config.maxAttempts());
             try (var statement = sql(db, "SELECT id,run_id,kind,payload::text,attempts FROM p4_jobs WHERE " + filter
                     + " AND attempts<? AND ((status='QUEUED' AND available_at<=clock_timestamp()) OR (status='RUNNING' AND lease_until<clock_timestamp()))"
-                    + " ORDER BY available_at,accepted_at,id FOR UPDATE SKIP LOCKED LIMIT 1", config.maxAttempts()); var rows = statement.executeQuery()) {
+                    + " ORDER BY available_at,accepted_at,id LIMIT 1 FOR UPDATE SKIP LOCKED", config.maxAttempts()); var rows = statement.executeQuery()) {
                 if (!rows.next()) return null;
                 UUID token = UUID.randomUUID();
                 String id = rows.getString(1);
@@ -128,7 +128,10 @@ public final class Store {
             if (notify) {
                 // Allocate cursors under one commit-order lock; SSE never skips a late transaction.
                 try (var statement = sql(db, "SELECT pg_advisory_xact_lock(41002)")) { statement.execute(); }
-                update(db, "INSERT INTO p4_notifications(job_id,event_type,payload) VALUES (?,?,?::jsonb)", job.id(), job.kind(), result);
+                String event = job.kind().equals("ANNUAL")
+                        ? Json.write(Map.of("messageId", job.id(), "runId", job.run(), "kind", "ANNUAL", "status", "COMPLETED"))
+                        : result;
+                update(db, "INSERT INTO p4_notifications(job_id,event_type,payload) VALUES (?,?,?::jsonb)", job.id(), job.kind(), event);
             }
             return true;
         });
@@ -163,7 +166,11 @@ public final class Store {
                 "SELECT a.expected_partitions,count(j.id) FILTER(WHERE j.status='COMPLETED'),count(j.id) FILTER(WHERE j.status='DEAD') FROM p4_annual_runs a LEFT JOIN p4_jobs j ON j.run_id=a.run_id AND j.kind='ANNUAL' WHERE a.run_id=? GROUP BY a.expected_partitions", run); var rows = statement.executeQuery()) {
             if (!rows.next()) return Map.of("status", "NOT_FOUND");
             long expected = rows.getLong(1), done = rows.getLong(2), dead = rows.getLong(3);
-            return Map.of("status", done == expected ? "COMPLETED" : dead > 0 ? "FAILED" : "PENDING", "expected", expected, "completed", done, "dead", dead);
+            var partitions = new ArrayList<Map<String, Object>>();
+            try (var jobs = sql(db, "SELECT id,status,payload->>'circuitId' FROM p4_jobs WHERE run_id=? AND kind='ANNUAL' ORDER BY payload->>'circuitId'", run); var items = jobs.executeQuery()) {
+                while (items.next()) partitions.add(Map.of("messageId", items.getString(1), "status", items.getString(2), "circuitId", items.getString(3)));
+            }
+            return Map.of("status", done == expected ? "COMPLETED" : dead > 0 ? "FAILED" : "PENDING", "expected", expected, "completed", done, "dead", dead, "partitions", partitions);
         }
     }
     public static final class QueueFull extends Exception { }
