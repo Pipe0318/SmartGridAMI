@@ -1,9 +1,13 @@
 package edu.icesi.smartgrid.ami.analitica.r7;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.TreeMap;
 
 /** Snapshot inmutable de entidades y asociaciones; no consulta C6 ni resuelve períodos. */
 public record TopologySnapshot(TopologyVersion topologyVersion, List<Circuit> circuits,
@@ -48,19 +52,52 @@ public record TopologySnapshot(TopologyVersion topologyVersion, List<Circuit> ci
             }
         }
 
-        for (int left = 0; left < associations.size(); left++) {
-            TopologyAssociation a = associations.get(left);
-            for (int right = left + 1; right < associations.size(); right++) {
-                TopologyAssociation b = associations.get(right);
-                boolean sameMeter = a.meterId().equals(b.meterId());
-                boolean competingMacroForTransformer = a.meterKind() == MeterKind.TRANSFORMER_MACRO_METER
-                        && b.meterKind() == MeterKind.TRANSFORMER_MACRO_METER
-                        && a.transformerId().equals(b.transformerId());
-                if (a.overlaps(b) && (sameMeter || competingMacroForTransformer)) {
-                    throw new IllegalArgumentException("overlapping topology associations are ambiguous: " + a.id().value() + ", " + b.id().value());
-                }
+        validateAssociationOverlaps(associations);
+    }
+
+    private static void validateAssociationOverlaps(List<TopologyAssociation> associations) {
+        Map<String, List<TopologyAssociation>> byMeterId = new TreeMap<>();
+        Map<String, List<TopologyAssociation>> macroByTransformerId = new TreeMap<>();
+        for (TopologyAssociation association : associations) {
+            byMeterId.computeIfAbsent(association.meterId().value(), ignored -> new ArrayList<>())
+                    .add(association);
+            if (association.meterKind() == MeterKind.TRANSFORMER_MACRO_METER) {
+                macroByTransformerId.computeIfAbsent(association.transformerId().value(),
+                        ignored -> new ArrayList<>()).add(association);
             }
         }
+        byMeterId.values().forEach(TopologySnapshot::validateNonOverlappingGroup);
+        macroByTransformerId.values().forEach(TopologySnapshot::validateNonOverlappingGroup);
+    }
+
+    private static void validateNonOverlappingGroup(List<TopologyAssociation> associations) {
+        if (associations.size() < 2) return;
+        List<TopologyAssociation> sorted = associations.stream()
+                .sorted(Comparator.comparing(TopologyAssociation::effectiveFromInclusive)
+                        .thenComparing(association -> association.id().value()))
+                .toList();
+        TopologyAssociation furthestEnding = null;
+        for (TopologyAssociation current : sorted) {
+            if (furthestEnding != null && intervalsOverlap(furthestEnding, current)) {
+                throw new IllegalArgumentException("overlapping topology associations are ambiguous: "
+                        + furthestEnding.id().value() + ", " + current.id().value());
+            }
+            if (furthestEnding == null || endsAfter(current, furthestEnding)) {
+                furthestEnding = current;
+            }
+        }
+    }
+
+    private static boolean intervalsOverlap(TopologyAssociation earlier, TopologyAssociation later) {
+        return earlier.effectiveToExclusive().isEmpty()
+                || later.effectiveFromInclusive().isBefore(earlier.effectiveToExclusive().orElseThrow());
+    }
+
+    private static boolean endsAfter(TopologyAssociation candidate, TopologyAssociation currentFurthest) {
+        if (candidate.effectiveToExclusive().isEmpty()) return true;
+        return currentFurthest.effectiveToExclusive().isPresent()
+                && candidate.effectiveToExclusive().orElseThrow()
+                .isAfter(currentFurthest.effectiveToExclusive().orElseThrow());
     }
 
     private static <T> Set<T> uniqueIds(List<T> ids, String kind) {

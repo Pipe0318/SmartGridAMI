@@ -170,6 +170,79 @@ class R7DomainTest {
     }
 
     @Test
+    void recommendedRequestPathMustRejectPartitionsFromDifferentDataVersions() {
+        TopologySnapshot topology = topology();
+        DataVersion otherData = new DataVersion("data-2");
+        NormalizationResult macroPartition = normalizedAggregate(topology, new DataVersion("data-1"),
+                MACRO, MeterKind.TRANSFORMER_MACRO_METER, NORMALIZATION, MONTH, "macro-row");
+        NormalizationResult smartPartition = normalizedAggregate(topology, otherData,
+                SMART, MeterKind.SMART_METER, NORMALIZATION, MONTH, "smart-row");
+        List<MonthlyEnergy> mixedRows = new ArrayList<>(macroPartition.monthlyEnergies());
+        mixedRows.addAll(smartPartition.monthlyEnergies());
+
+        R7Request legacyRequest = new R7Request(new DataVersion("data-1"), topology.topologyVersion(),
+                NORMALIZATION, MONTH, MONTH, ZoneId.of("UTC"), topology, mixedRows, policy(BigDecimal.TEN));
+        assertEquals(2, legacyRequest.monthlyEnergies().size(),
+                "the old raw-row API has no source provenance and currently accepts the mixed partitions");
+        assertFalse(legacyRequest.hasVerifiedNormalizationProvenance());
+
+        assertThrows(IllegalArgumentException.class, () -> versionedRequest(topology,
+                List.of(macroPartition, smartPartition)));
+    }
+
+    @Test
+    void versionedRequestAcceptsMatchingPartitionsAndRejectsMissingOrChangedProvenance() {
+        TopologySnapshot topology = topology();
+        NormalizationResult macro = normalizedAggregate(topology, new DataVersion("data-1"),
+                MACRO, MeterKind.TRANSFORMER_MACRO_METER, NORMALIZATION, MONTH, "macro-row");
+        NormalizationResult smart = normalizedAggregate(topology, new DataVersion("data-1"),
+                SMART, MeterKind.SMART_METER, NORMALIZATION, MONTH, "smart-row");
+
+        R7Request verified = versionedRequest(topology, List.of(macro, smart));
+        assertTrue(verified.hasVerifiedNormalizationProvenance());
+        assertEquals(2, verified.monthlyEnergies().size());
+        assertEquals(2, verified.normalizationProvenance().size());
+
+        NormalizationResult unprovenanced = new NormalizationResult(macro.dataVersion(), macro.topologyVersion(),
+                macro.normalizationPolicyVersion(), macro.deviceId(), macro.meterKind(), macro.month(),
+                macro.monthlyEnergies(), macro.rejectedObservations(), macro.partitionRejections(),
+                macro.acceptedCount(), macro.duplicateCount());
+        assertFalse(unprovenanced.hasVerifiedProvenance());
+        assertThrows(IllegalArgumentException.class, () -> versionedRequest(topology,
+                List.of(unprovenanced, smart)));
+        assertThrows(IllegalArgumentException.class, () -> R7Request.fromNormalizationResults(
+                new DataVersion("data-1"), topology.topologyVersion(), NORMALIZATION, MONTH, MONTH,
+                ZoneId.of("UTC"), topology, List.of(), policy(BigDecimal.TEN)));
+
+        assertThrows(IllegalArgumentException.class, () -> new NormalizationResult(new DataVersion("data-2"),
+                macro.topologyVersion(), macro.normalizationPolicyVersion(), macro.deviceId(), macro.meterKind(),
+                macro.month(), macro.monthlyEnergies(), macro.rejectedObservations(), macro.partitionRejections(),
+                macro.acceptedCount(), macro.duplicateCount(), macro.provenance()));
+        assertThrows(IllegalArgumentException.class, () -> new R7Request(new DataVersion("data-1"),
+                topology.topologyVersion(), NORMALIZATION, MONTH, MONTH, ZoneId.of("UTC"), topology,
+                macro.monthlyEnergies(), policy(BigDecimal.TEN), List.of(smart.provenance())));
+    }
+
+    @Test
+    void versionedRequestRejectsIncompatibleTopologyNormalizationPolicyAndPeriod() {
+        TopologySnapshot topology = topology();
+        TopologySnapshot otherTopology = new TopologySnapshot(new TopologyVersion("topology-2"),
+                topology.circuits(), topology.transformers(), topology.macroMeters(),
+                topology.smartMeters(), topology.associations());
+        NormalizationResult wrongTopology = normalizedAggregate(otherTopology, new DataVersion("data-1"),
+                MACRO, MeterKind.TRANSFORMER_MACRO_METER, NORMALIZATION, MONTH, "wrong-topology");
+        NormalizationResult wrongNormalization = normalizedAggregate(topology, new DataVersion("data-1"),
+                MACRO, MeterKind.TRANSFORMER_MACRO_METER, new NormalizationPolicyVersion("normalization-2"),
+                MONTH, "wrong-normalization");
+        NormalizationResult wrongPeriod = normalizedAggregate(topology, new DataVersion("data-1"),
+                MACRO, MeterKind.TRANSFORMER_MACRO_METER, NORMALIZATION, MONTH.plusMonths(1), "wrong-period");
+
+        assertThrows(IllegalArgumentException.class, () -> versionedRequest(topology, List.of(wrongTopology)));
+        assertThrows(IllegalArgumentException.class, () -> versionedRequest(topology, List.of(wrongNormalization)));
+        assertThrows(IllegalArgumentException.class, () -> versionedRequest(topology, List.of(wrongPeriod)));
+    }
+
+    @Test
     void balanceModelsEnforceQualityStateAndDoNotChangeDecimalScale() {
         BigDecimal macro = new BigDecimal("1000.000");
         TransformerMonthlyBalance balance = new TransformerMonthlyBalance(TRANSFORMER, CIRCUIT, MONTH,
@@ -188,12 +261,54 @@ class R7DomainTest {
                 1, 1, BigDecimal.ONE, BalanceQualityStatus.ZERO_MACRO,
                 Set.of(QualityFlag.ZERO_MACRO_INPUT), EnergyClassification.NOT_EVALUABLE));
 
+        assertThrows(IllegalArgumentException.class, () -> new TransformerMonthlyBalance(TRANSFORMER, CIRCUIT, MONTH,
+                BigDecimal.ZERO, new BigDecimal("5"), new BigDecimal("-5"), null,
+                1, 1, BigDecimal.ONE, BalanceQualityStatus.ZERO_MACRO,
+                Set.of(QualityFlag.ZERO_MACRO_INPUT, QualityFlag.REVIEW_REQUIRED), EnergyClassification.NOT_EVALUABLE));
+
         TransformerMonthlyBalance reviewed = new TransformerMonthlyBalance(TRANSFORMER, CIRCUIT, MONTH,
                 BigDecimal.ZERO, new BigDecimal("5"), new BigDecimal("-5"), null,
                 1, 1, BigDecimal.ONE, BalanceQualityStatus.ZERO_MACRO,
-                Set.of(QualityFlag.ZERO_MACRO_INPUT, QualityFlag.REVIEW_REQUIRED), EnergyClassification.NOT_EVALUABLE);
+                Set.of(QualityFlag.ZERO_MACRO_INPUT, QualityFlag.NEGATIVE_RESIDUAL,
+                        QualityFlag.REVIEW_REQUIRED), EnergyClassification.NOT_EVALUABLE);
         assertNull(reviewed.lossPct());
         assertEquals(new BigDecimal("-5"), reviewed.lossKwh());
+
+        CircuitMonthlyBalance reviewedCircuit = new CircuitMonthlyBalance(CIRCUIT, MONTH,
+                BigDecimal.ZERO, new BigDecimal("5"), new BigDecimal("-5"), null,
+                1, 1, BigDecimal.ONE, BalanceQualityStatus.ZERO_MACRO,
+                Set.of(QualityFlag.ZERO_MACRO_INPUT, QualityFlag.NEGATIVE_RESIDUAL,
+                        QualityFlag.REVIEW_REQUIRED), EnergyClassification.NOT_EVALUABLE);
+        assertNull(reviewedCircuit.lossPct());
+        assertEquals(new BigDecimal("-5"), reviewedCircuit.lossKwh());
+    }
+
+    @Test
+    void negativeResidualCannotBeRepresentedAsValidNormalByPublicBalanceConstructors() {
+        assertThrows(IllegalArgumentException.class, () -> new TransformerMonthlyBalance(TRANSFORMER, CIRCUIT, MONTH,
+                new BigDecimal("100"), new BigDecimal("120"), new BigDecimal("-20"), new BigDecimal("-20"),
+                1, 1, BigDecimal.ONE, BalanceQualityStatus.VALID, Set.of(), EnergyClassification.NORMAL));
+        assertThrows(IllegalArgumentException.class, () -> new CircuitMonthlyBalance(CIRCUIT, MONTH,
+                new BigDecimal("100"), new BigDecimal("120"), new BigDecimal("-20"), new BigDecimal("-20"),
+                1, 1, BigDecimal.ONE, BalanceQualityStatus.VALID, Set.of(), EnergyClassification.NORMAL));
+
+        Set<QualityFlag> reviewedFlags = Set.of(QualityFlag.NEGATIVE_RESIDUAL, QualityFlag.REVIEW_REQUIRED);
+        TransformerMonthlyBalance transformer = new TransformerMonthlyBalance(TRANSFORMER, CIRCUIT, MONTH,
+                new BigDecimal("100"), new BigDecimal("120"), new BigDecimal("-20"), new BigDecimal("-20"),
+                1, 1, BigDecimal.ONE, BalanceQualityStatus.REVIEW_REQUIRED, reviewedFlags,
+                EnergyClassification.NOT_EVALUABLE);
+        CircuitMonthlyBalance circuit = new CircuitMonthlyBalance(CIRCUIT, MONTH,
+                new BigDecimal("100"), new BigDecimal("120"), new BigDecimal("-20"), new BigDecimal("-20"),
+                1, 1, BigDecimal.ONE, BalanceQualityStatus.REVIEW_REQUIRED, reviewedFlags,
+                EnergyClassification.NOT_EVALUABLE);
+        assertEquals(new BigDecimal("-20"), transformer.lossKwh());
+        assertEquals(new BigDecimal("-20"), transformer.lossPct());
+        assertEquals(reviewedFlags, transformer.qualityFlags());
+        assertEquals(EnergyClassification.NOT_EVALUABLE, transformer.classification());
+        assertEquals(new BigDecimal("-20"), circuit.lossKwh());
+        assertEquals(new BigDecimal("-20"), circuit.lossPct());
+        assertEquals(reviewedFlags, circuit.qualityFlags());
+        assertEquals(EnergyClassification.NOT_EVALUABLE, circuit.classification());
     }
 
     @Test
@@ -242,6 +357,27 @@ class R7DomainTest {
                                         Set<QualityFlag> flags) {
         return new MonthlyEnergy(meterId, kind, NORMALIZATION, associationId, TRANSFORMER, MONTH,
                 kwh, coverage, status, flags);
+    }
+
+    private static NormalizationResult normalizedAggregate(TopologySnapshot topology, DataVersion dataVersion,
+                                                            MeterId meter, MeterKind kind,
+                                                            NormalizationPolicyVersion normalizationVersion,
+                                                            YearMonth month, String sourceRecordId) {
+        EnergyNormalizationPolicy sourcePolicy = new EnergyNormalizationPolicy(normalizationVersion,
+                NormalizationStrategy.MONTHLY_AGGREGATE, EnergySourceUnit.KILOWATT_HOUR,
+                Optional.empty(), Optional.empty());
+        MonthlyAggregate aggregate = new MonthlyAggregate(meter, month, new BigDecimal("100"),
+                EnergySourceUnit.KILOWATT_HOUR, sourceRecordId, true);
+        NormalizationRequest request = new NormalizationRequest(dataVersion, meter, kind, month,
+                ZoneId.of("UTC"), topology, policy(BigDecimal.TEN), sourcePolicy, List.of(aggregate));
+        return new MonthlyEnergyNormalizer().normalize(request);
+    }
+
+    private static R7Request versionedRequest(TopologySnapshot topology,
+                                              List<NormalizationResult> partitions) {
+        return R7Request.fromNormalizationResults(new DataVersion("data-1"), topology.topologyVersion(),
+                NORMALIZATION, MONTH, MONTH, ZoneId.of("UTC"), topology, partitions,
+                policy(BigDecimal.TEN));
     }
 
     private static TopologySnapshot topology() {

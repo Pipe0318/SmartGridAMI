@@ -17,7 +17,8 @@ public record TransformerBalanceInput(TransformerId transformerId, CircuitId cir
         Objects.requireNonNull(macroEnergy, "macroEnergy Optional is required");
         expectedSmartMeterIds = List.copyOf(Objects.requireNonNull(expectedSmartMeterIds, "expectedSmartMeterIds is required"));
         smartEnergies = List.copyOf(Objects.requireNonNull(smartEnergies, "smartEnergies is required"));
-        if (new HashSet<>(expectedSmartMeterIds).size() != expectedSmartMeterIds.size()) {
+        HashSet<MeterId> expectedIds = new HashSet<>(expectedSmartMeterIds);
+        if (expectedIds.size() != expectedSmartMeterIds.size()) {
             throw new IllegalArgumentException("expected smart meter IDs must be unique");
         }
         expectedSmartMeterIds.forEach(id -> Objects.requireNonNull(id, "expected smart meter ID is required"));
@@ -26,7 +27,7 @@ public record TransformerBalanceInput(TransformerId transformerId, CircuitId cir
         for (MonthlyEnergy energy : smartEnergies) {
             Objects.requireNonNull(energy, "smart energy is required");
             requireEnergy(energy, MeterKind.SMART_METER, transformerId, month);
-            if (!expectedSmartMeterIds.contains(energy.deviceId())) {
+            if (!expectedIds.contains(energy.deviceId())) {
                 throw new IllegalArgumentException("observed smart meter is not in the expected population: " + energy.deviceId().value());
             }
             if (!observedIds.add(energy.deviceId())) {
