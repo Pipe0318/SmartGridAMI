@@ -1,0 +1,292 @@
+{
+ "destino": "tcp -h monolito -p 10100",
+ "dispositivos": 720,
+ "corrida": "rafaga-max-r1-monolito",
+ "inicioEpochMs": 1796004718456,
+ "configuracion": {
+  "corrida": "rafaga-max-r1-monolito",
+  "segundos": 0,
+  "mensajes": 60000,
+  "tasaPorSegundo": 0,
+  "enVuelo": 2000,
+  "fraccionCriticos": 0.01,
+  "reintentos": 5,
+  "esperaReintentoMs": 200
+ },
+ "generados": 60000,
+ "persistidos": 60000,
+ "duplicados": 0,
+ "rechazados": 0,
+ "perdidos": 0,
+ "sinRespuesta": 0,
+ "reintentos": 0,
+ "criticosEnviados": 613,
+ "criticosConfirmados": 613,
+ "segundos": 59.513,
+ "segundosGenerando": 57.884,
+ "throughputConfirmado": 1008.2,
+ "tasaExitoPct": 100.0,
+ "latencia": {
+  "muestras": 60000,
+  "mediaMs": 1910.01,
+  "p50Ms": 1952.01,
+  "p95Ms": 2482.15,
+  "p99Ms": 2731.8,
+  "maxMs": 2829.23
+ },
+ "fraccionBajo10s": 1.0,
+ "errores": {},
+ "confirmadosPorSegundo": [
+  [
+   0,
+   821
+  ],
+  [
+   1,
+   1051
+  ],
+  [
+   2,
+   1347
+  ],
+  [
+   3,
+   1183
+  ],
+  [
+   4,
+   1216
+  ],
+  [
+   5,
+   934
+  ],
+  [
+   6,
+   1093
+  ],
+  [
+   7,
+   712
+  ],
+  [
+   8,
+   1222
+  ],
+  [
+   9,
+   1156
+  ],
+  [
+   10,
+   1176
+  ],
+  [
+   11,
+   968
+  ],
+  [
+   12,
+   1245
+  ],
+  [
+   13,
+   977
+  ],
+  [
+   14,
+   896
+  ],
+  [
+   15,
+   761
+  ],
+  [
+   16,
+   1059
+  ],
+  [
+   17,
+   1002
+  ],
+  [
+   18,
+   828
+  ],
+  [
+   19,
+   794
+  ],
+  [
+   20,
+   804
+  ],
+  [
+   21,
+   1207
+  ],
+  [
+   22,
+   926
+  ],
+  [
+   23,
+   1150
+  ],
+  [
+   24,
+   876
+  ],
+  [
+   25,
+   981
+  ],
+  [
+   26,
+   819
+  ],
+  [
+   27,
+   914
+  ],
+  [
+   28,
+   817
+  ],
+  [
+   29,
+   618
+  ],
+  [
+   30,
+   782
+  ],
+  [
+   31,
+   841
+  ],
+  [
+   32,
+   911
+  ],
+  [
+   33,
+   1085
+  ],
+  [
+   34,
+   939
+  ],
+  [
+   35,
+   1226
+  ],
+  [
+   36,
+   975
+  ],
+  [
+   37,
+   1085
+  ],
+  [
+   38,
+   901
+  ],
+  [
+   39,
+   1133
+  ],
+  [
+   40,
+   927
+  ],
+  [
+   41,
+   993
+  ],
+  [
+   42,
+   1012
+  ],
+  [
+   43,
+   924
+  ],
+  [
+   44,
+   959
+  ],
+  [
+   45,
+   861
+  ],
+  [
+   46,
+   1160
+  ],
+  [
+   47,
+   890
+  ],
+  [
+   48,
+   1256
+  ],
+  [
+   49,
+   755
+  ],
+  [
+   50,
+   1124
+  ],
+  [
+   51,
+   960
+  ],
+  [
+   52,
+   1107
+  ],
+  [
+   53,
+   1134
+  ],
+  [
+   54,
+   1219
+  ],
+  [
+   55,
+   1308
+  ],
+  [
+   56,
+   1158
+  ],
+  [
+   57,
+   967
+  ],
+  [
+   58,
+   1232
+  ],
+  [
+   59,
+   623
+  ]
+ ],
+ "lecturasEnBase": 60000,
+ "confirmadosQueNoEstan": 0,
+ "recursos": {
+  "cpuMediaPct": 304.4,
+  "cpuPicoPct": 369.6,
+  "memoriaPicoMiB": 285,
+  "cpuOtrosContenedoresPct": 134.9,
+  "muestras": 28
+ },
+ "incidentes": [],
+ "fecha": "2026-11-29T21:13:00"
+}

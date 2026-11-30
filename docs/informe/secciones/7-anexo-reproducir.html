@@ -1,0 +1,12 @@
+<h2>Anexo B. Cómo reproducir los resultados</h2>
+<table>
+  <thead><tr><th style="width:32%">Resultado</th><th>Comando (desde la raíz del repositorio)</th><th style="width:30%">Salida</th></tr></thead>
+  <tbody>
+    <tr><td>Compilación y pruebas</td><td><code>.\scripts\compilar.ps1</code></td><td><code>src/*/target</code></td></tr>
+    <tr><td>Carga, notificación y fallas</td><td><code>python scripts/experimentos/tiempo_real.py carga notificacion falla</code></td><td><code>docs/resultados/tiempo-real/</code></td></tr>
+    <tr><td>API externa y control de acceso</td><td><code>python scripts/experimentos/api_externa.py</code></td><td><code>docs/resultados/api-externa.json</code></td></tr>
+    <tr><td>Año completo y escalado (en el servidor)</td><td><code>nohup bash plan.sh &gt; ../logs/plan.log 2&gt;&amp;1 &amp;</code> en <code>~/ami_entrega_final/scripts</code></td><td><code>resultados/mediciones_anual.csv</code> y una carpeta por corrida</td></tr>
+    <tr><td>Este informe</td><td><code>python scripts/informe/generar.py</code></td><td><code>docs/Informe Arquitectura SmartGrid AMI.pdf</code></td></tr>
+  </tbody>
+</table>
+<p>Los pasos detallados (claves, datos, usuarios y guion de sustentación) están en <code>README.md</code>.</p>

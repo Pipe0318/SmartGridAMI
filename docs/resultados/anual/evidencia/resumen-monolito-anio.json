@@ -1,0 +1,44 @@
+{
+  "anio" : 2025,
+  "filas" : 756864000,
+  "filasInvalidas" : 0,
+  "filasOtroAnio" : 0,
+  "bytes" : 47345864645,
+  "resumenesMedidorMes" : 8640,
+  "dispositivosFueraDeTopologia" : [ ],
+  "eventosPorCodigo" : {
+    "TAMPER_ALARM" : 45,
+    "VOLTAGE_SAG" : 38400
+  },
+  "clasificaciones" : {
+    "CRITICAL" : 37,
+    "NORMAL" : 918,
+    "WATCH" : 5
+  },
+  "transformadoresCriticos" : [ "T-102", "T-115", "T-205", "T-308", "T-412" ],
+  "circuitosCriticos" : [ ],
+  "comparacionReferencia" : {
+    "filasReferencia" : 960,
+    "filasComparadas" : 960,
+    "coincidenciaClasificacion" : 960,
+    "altoRiesgoReferencia" : 42,
+    "altoRiesgoDetectado" : 42,
+    "falsosPositivos" : 0,
+    "maxErrorRelativoMacroPct" : 0.002194304592501745,
+    "maxErrorRelativoMedidoresPct" : 0.001447403177776017,
+    "maxDiferenciaPorcentajePerdidasPuntos" : 0.010000000000000231,
+    "mediaDiferenciaPorcentajePerdidasPuntos" : 3.125000000000003E-4,
+    "diferencias" : [ ]
+  },
+  "huellaResultado" : "f3f5e640e3df93da0a0f44469a841accf8ce49ebcda06eb2839ba71ce3af4cd3",
+  "ejecucion" : {
+    "arquitectura" : "monolito",
+    "procesos" : 1,
+    "hilos" : 1,
+    "segundosBalance" : 12.145076775,
+    "umbralPct" : "10",
+    "segundos" : 636.78,
+    "cpuSegundos" : 241.73,
+    "memoriaHeapPicoMb" : 254
+  }
+}

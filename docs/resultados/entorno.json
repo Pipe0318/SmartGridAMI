@@ -1,0 +1,4 @@
+{
+  "equipoPruebasTiempoReal": {"cpu": "Intel Core i7-8565U (4 nucleos, 8 hilos)", "ramGb": 15.9, "disco": "SSD", "so": "Windows 11 Pro", "docker": "29.7.2, 8 vCPU y 7.7 GiB"},
+  "servidorAnual": {"cpu": "Intel Xeon E3-1240 v6 (4 nucleos, 8 hilos)", "ramGb": 31, "disco": "HDD 7200 rpm", "so": "Ubuntu 24.04.5", "java": "Temurin 21.0.13", "compartido": true}
+}

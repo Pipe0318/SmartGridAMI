@@ -1,0 +1,19 @@
+C8: esperando workers para el anio 2025
+C8: particion 1 lista (w4, 2382 ms) 1/16
+C8: particion 2 lista (w3, 2412 ms) 2/16
+C8: particion 0 lista (w2, 2414 ms) 3/16
+C8: particion 3 lista (w1, 2427 ms) 4/16
+C8: particion 6 lista (w2, 1778 ms) 5/16
+C8: particion 5 lista (w3, 1795 ms) 6/16
+C8: particion 4 lista (w4, 1929 ms) 7/16
+C8: particion 7 lista (w1, 1919 ms) 8/16
+C8: particion 9 lista (w3, 1557 ms) 9/16
+C8: particion 8 lista (w2, 1607 ms) 10/16
+C8: particion 11 lista (w1, 1548 ms) 11/16
+C8: particion 10 lista (w4, 1589 ms) 12/16
+C8: particion 12 lista (w3, 1608 ms) 13/16
+C8: particion 15 lista (w4, 1661 ms) 14/16
+C8: particion 13 lista (w2, 1776 ms) 15/16
+C8: se reasigna la particion 14 (plazo vencido)
+C8: particion 14 lista (w2, 1235 ms) 16/16
+C8: corrida dc636559 completada en 37.473 s
