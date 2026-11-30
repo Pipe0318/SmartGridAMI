@@ -1,0 +1,30 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Smart Grid AMI - API de consultas externas",
+    "version": "1.0.0",
+    "description": "IAPIIndicadoresServicio e IAPIHistorialConsumo (R14). Autenticacion con token Bearer obtenido en /api/auth/login."
+  },
+  "servers": [{ "url": "https://localhost:8443" }],
+  "components": { "securitySchemes": { "sesion": { "type": "http", "scheme": "bearer" } } },
+  "security": [{ "sesion": [] }],
+  "paths": {
+    "/api/externa/v1/indicadores": {
+      "get": {
+        "summary": "Indicadores de calidad y continuidad por zona y mes",
+        "parameters": [
+          { "name": "zona", "in": "query", "schema": { "type": "string" } },
+          { "name": "mes", "in": "query", "schema": { "type": "string", "example": "2025-03" } }
+        ],
+        "responses": { "200": { "description": "Lista de indicadores" }, "401": { "description": "Sin sesion" }, "403": { "description": "Rol sin acceso" } }
+      }
+    },
+    "/api/externa/v1/consumo/{medidorId}": {
+      "get": {
+        "summary": "Historial de consumo de un medidor autorizado",
+        "parameters": [{ "name": "medidorId", "in": "path", "required": true, "schema": { "type": "string", "example": "SM-0001" } }],
+        "responses": { "200": { "description": "Consumo mensual y lecturas recientes" }, "403": { "description": "Medidor fuera del alcance" } }
+      }
+    }
+  }
+}
