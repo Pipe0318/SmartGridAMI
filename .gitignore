@@ -1,0 +1,12 @@
+target/
+# datos del curso y salidas locales: no se versionan
+/datos/
+/resultados/
+infra/.env
+__pycache__/
+*.log
+!docs/resultados/**/*.log
+*.vpp.lck
+# intermedios del informe (el PDF si se versiona)
+docs/informe/informe.html
+docs/informe/valores.json
