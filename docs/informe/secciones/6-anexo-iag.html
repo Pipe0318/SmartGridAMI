@@ -1,0 +1,36 @@
+<h2>Anexo A. Declaración de uso de IA generativa (Nivel 3) y registro de prompts</h2>
+<p>Usamos IA como colaboradora en el proyecto. La declaramos tal cual fue: qué herramienta, para qué y con qué instrucciones. Cada integrante debe poder explicar y defender lo que se entrega.</p>
+
+<h3>A.1 Herramientas y alcance</h3>
+<table>
+  <thead><tr><th>Fecha</th><th>Herramienta</th><th>Para qué se usó</th></tr></thead>
+  <tbody>
+    <tr><td>28/11/2026</td><td>ChatGPT</td><td>Especificaciones del simulador y la analítica R7 (primera iteración), política matemática y revisión contra el enunciado. Registro completo en <code>docs/historial/specs-persona-2/11-prompt-implementacion.md</code>.</td></tr>
+    <tr><td>29/11/2026</td><td>Codex</td><td>Primer prototipo distribuido, empaquetado y despliegue (registro en el historial de Git, <code>DEPENDENCIAS.md</code>).</td></tr>
+    <tr><td>29/11/2026</td><td>Claude Code (modelo Claude Sonnet 5.5)</td><td>Entrega final: auditoría del código contra el deployment y la rúbrica; reimplementación del monolito, la arquitectura distribuida, el simulador, las interfaces web y el motor del histórico (reusando las fórmulas R7 existentes); pruebas; ejecución de los experimentos en el equipo y en el servidor del curso; gráficas y redacción de este informe y de los README.</td></tr>
+  </tbody>
+</table>
+<p>Los diagramas UML no fueron generados ni modificados con IA en esta entrega final: se usan tal como los dejó el equipo en Visual Paradigm.</p>
+
+<h3>A.2 Prompts relevantes de la entrega final</h3>
+<p>Extractos textuales de las instrucciones que definieron el trabajo. Se omiten las credenciales y las indicaciones de logística y de estilo; el texto completo queda en poder del equipo.</p>
+<h4>Prompt 1 · 29/11/2026</h4>
+<pre>Tenemos éste proyecto de la universidad que es de ingenieria de software. Para este proyecto obvio nos dieron un enunciado, es el que te adjunto y tambien te adjunto un documento en el que metimos todo incluyendo lo de dorfman. Basicamente ésta entrega del proyecto es la final, y es una correccion a la entrega pasada en la cual no teniamos ningun patron arquitectonico en el proyecto, adicionalmente pues es tambien lo que ves adicional, osea es el resto incluyendo el uso de esos datos que el profesor dejó en un server de la universidad. [...]
+
+El caso es el siguiente, necesito que por favor hagas las correcciones y el trabajo restante correspondiente [...]. Ten presente que necesitamos que se esté usando como tal el deployment que hizo mi compañero Cubillos, porque no puede haber discrepancia entre el codigo y lo que está en los diagramas. Necesito que analices desde el inicio del proyecto, incluyendo el CUC y todo eso, dede alli, obvio no necesito que corrijas diagrama, sino que necesito que corrijas implementacion y todo el resto de cosas para que la entrega quede full. Los diagramas es lo UNICO que necesito que no toques, el resto lo puedes modificar, retocar, adicionar, etc. [...] TEN MUY PRESENTE LA RUBRICA [...]
+
+Por cierto, ten presente que losdatos que vamos a usar del pcde la U son MUY PESADOS, en total son 40gb, asi que necesito que lo hagas birn todo [...]</pre>
+<p>Adjuntos: enunciado del proyecto final, informe del Parcial 2 con Dorfman, diagrama de despliegue y una captura del acceso al servidor.</p>
+<h4>Prompt 2 · 29/11/2026</h4>
+<p>Autorización de los permisos pedidos por la herramienta (cambios en el repositorio, descargas, contenedores y uso del servidor en solo lectura sobre el dataset) y acceso SSH mediante una llave temporal cuya contraseña digitó una persona del equipo.</p>
+
+<h3>A.3 Qué se aceptó, qué se descartó y cómo se verificó</h3>
+<table>
+  <thead><tr><th>Tema</th><th>Decisión</th><th>Verificación</th></tr></thead>
+  <tbody>
+    <tr><td>Fórmulas R7</td><td>Se conservaron las calculadoras de la primera iteración y se les puso delante un motor de lectura por particiones.</td><td>Pruebas unitarias y comparación contra <code>balance_mensual_referencia.csv</code>.</td></tr>
+    <tr><td>Cola de trabajos en PostgreSQL del prototipo anterior</td><td>Descartada: no coincidía con el deployment (cola acotada y pool de hilos en cada worker).</td><td>Revisión enlace por enlace contra el diagrama.</td></tr>
+    <tr><td>Cifras de rendimiento</td><td>Solo se reportan mediciones ejecutadas; no hay valores estimados.</td><td>Archivos crudos en <code>docs/resultados/</code> y scripts para repetirlas.</td></tr>
+    <tr><td>Revisión humana</td><td colspan="2">Pendiente por parte del equipo antes de la sustentación.</td></tr>
+  </tbody>
+</table>

@@ -1,0 +1,1 @@
+worker w1 eliminado a los 8s

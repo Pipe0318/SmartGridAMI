@@ -1,0 +1,178 @@
+{
+ "destino": "tcp -h gateway -p 10000",
+ "dispositivos": 720,
+ "corrida": "falla-persistencia-r3-distribuida",
+ "inicioEpochMs": 1796009082020,
+ "configuracion": {
+  "corrida": "falla-persistencia-r3-distribuida",
+  "segundos": 45,
+  "mensajes": 0,
+  "tasaPorSegundo": 1000,
+  "enVuelo": 4000,
+  "fraccionCriticos": 0.01,
+  "reintentos": 5,
+  "esperaReintentoMs": 200
+ },
+ "generados": 44998,
+ "persistidos": 43830,
+ "duplicados": 1168,
+ "rechazados": 0,
+ "perdidos": 0,
+ "sinRespuesta": 0,
+ "reintentos": 1168,
+ "criticosEnviados": 435,
+ "criticosConfirmados": 435,
+ "segundos": 45.03,
+ "segundosGenerando": 45.001,
+ "throughputConfirmado": 999.3,
+ "tasaExitoPct": 100.0,
+ "latencia": {
+  "muestras": 44998,
+  "mediaMs": 2340.44,
+  "p50Ms": 684.91,
+  "p95Ms": 19128.87,
+  "p99Ms": 21704.39,
+  "maxMs": 22223.42
+ },
+ "fraccionBajo10s": 0.9111071603182364,
+ "errores": {
+  "InvocationTimeoutException": 1168
+ },
+ "confirmadosPorSegundo": [
+  [
+   0,
+   964
+  ],
+  [
+   1,
+   966
+  ],
+  [
+   2,
+   1052
+  ],
+  [
+   3,
+   1002
+  ],
+  [
+   4,
+   1001
+  ],
+  [
+   5,
+   1002
+  ],
+  [
+   6,
+   1004
+  ],
+  [
+   7,
+   998
+  ],
+  [
+   8,
+   938
+  ],
+  [
+   9,
+   1053
+  ],
+  [
+   10,
+   975
+  ],
+  [
+   11,
+   1017
+  ],
+  [
+   12,
+   926
+  ],
+  [
+   13,
+   585
+  ],
+  [
+   34,
+   1856
+  ],
+  [
+   35,
+   3200
+  ],
+  [
+   36,
+   3324
+  ],
+  [
+   37,
+   4278
+  ],
+  [
+   38,
+   2722
+  ],
+  [
+   39,
+   3753
+  ],
+  [
+   40,
+   3172
+  ],
+  [
+   41,
+   4873
+  ],
+  [
+   42,
+   2314
+  ],
+  [
+   43,
+   1011
+  ],
+  [
+   44,
+   978
+  ],
+  [
+   45,
+   34
+  ]
+ ],
+ "notificaciones": {
+  "outbox": 778,
+  "procesadasPorCod": 778,
+  "pendientesAlFinal": 0,
+  "segundosDrenaje": 2.1
+ },
+ "lecturasEnBase": 44998,
+ "confirmadosQueNoEstan": 0,
+ "recursos": {
+  "cpuMediaPct": 245.9,
+  "cpuPicoPct": 519.7,
+  "memoriaPicoMiB": 1274,
+  "cpuOtrosContenedoresPct": 72.5,
+  "muestras": 21
+ },
+ "incidentes": [
+  {
+   "accion": "kill",
+   "servicio": "almacenamiento",
+   "hora": "2026-11-29T22:24:54.833",
+   "epochMs": 1796009094833
+  },
+  {
+   "accion": "start",
+   "servicio": "almacenamiento",
+   "hora": "2026-11-29T22:25:11.822",
+   "epochMs": 1796009111822
+  }
+ ],
+ "fecha": "2026-11-29T22:25:32",
+ "registroGateway": []
+}

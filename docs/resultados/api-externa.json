@@ -1,0 +1,59 @@
+{
+ "fecha": "2026-11-29T22:31:12",
+ "concurrencia": 20,
+ "recursos": {
+  "indicadores": {
+   "muestras": 600,
+   "p50Ms": 295.9,
+   "p95Ms": 485.8,
+   "p99Ms": 576.3,
+   "maxMs": 711.7,
+   "exitosas": 600,
+   "elementosEnElPrimero": 4
+  },
+  "historialConsumo": {
+   "muestras": 600,
+   "p50Ms": 249.8,
+   "p95Ms": 480.6,
+   "p99Ms": 592.9,
+   "maxMs": 698.1,
+   "exitosas": 600,
+   "elementosEnElPrimero": 12
+  },
+  "balanceMensual": {
+   "muestras": 240,
+   "p50Ms": 179.3,
+   "p95Ms": 312.9,
+   "p99Ms": 374.9,
+   "maxMs": 408.8,
+   "exitosas": 240
+  }
+ },
+ "controlDeAcceso": [
+  {
+   "caso": "sin token",
+   "esperado": 401,
+   "obtenido": 401
+  },
+  {
+   "caso": "token alterado",
+   "esperado": 401,
+   "obtenido": 401
+  },
+  {
+   "caso": "operador consultando consumo",
+   "esperado": 403,
+   "obtenido": 403
+  },
+  {
+   "caso": "ciudadano consultando medidor ajeno",
+   "esperado": 403,
+   "obtenido": 403
+  },
+  {
+   "caso": "ciudadano consultando su medidor",
+   "esperado": 200,
+   "obtenido": 200
+  }
+ ]
+}

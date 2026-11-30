@@ -1,0 +1,15 @@
+         calentamiento monolito         502.4 msg/s  p95 4728.49 ms  exito 100.0 %  perdidos 0
+      falla-ingesta-r1 monolito         541.1 msg/s  p95 21556.91 ms  exito 100.0 %  perdidos 0
+      falla-ingesta-r2 monolito         544.0 msg/s  p95 21304.91 ms  exito 100.0 %  perdidos 0
+      falla-ingesta-r3 monolito         507.4 msg/s  p95 25539.09 ms  exito 100.0 %  perdidos 0
+         calentamiento distribuida      997.0 msg/s  p95 2287.1 ms  exito 100.0 %  perdidos 0
+      falla-ingesta-r1 distribuida      999.6 msg/s  p95 86.68 ms  exito 100.0 %  perdidos 0
+       falla-broker-r1 distribuida      999.5 msg/s  p95 70.81 ms  exito 100.0 %  perdidos 0
+ falla-persistencia-r1 distribuida      252.2 msg/s  p95 48836.75 ms  exito 95.517 %  perdidos 763
+      falla-ingesta-r2 distribuida      999.5 msg/s  p95 110.35 ms  exito 100.0 %  perdidos 0
+       falla-broker-r2 distribuida      998.0 msg/s  p95 128.32 ms  exito 100.0 %  perdidos 0
+ falla-persistencia-r2 distribuida      271.5 msg/s  p95 46766.69 ms  exito 99.387 %  perdidos 104
+      falla-ingesta-r3 distribuida      999.0 msg/s  p95 98.38 ms  exito 100.0 %  perdidos 0
+       falla-broker-r3 distribuida      999.6 msg/s  p95 81.49 ms  exito 100.0 %  perdidos 0
+ falla-persistencia-r3 distribuida      217.4 msg/s  p95 74.22 ms  exito 77.165 %  perdidos 3972
+listo

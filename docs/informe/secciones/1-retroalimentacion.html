@@ -1,0 +1,27 @@
+<h2>1. Retroalimentación aplicada en el CUC y el Deployment</h2>
+<p>Tal como pide el enunciado, solo corregimos estos dos diagramas; no volvimos a hacer el análisis funcional ni el método Dorfman. Comparamos las versiones del Parcial 2 con las actuales.</p>
+
+<h3>1.1 Diagrama de Casos de Uso Contextual</h3>
+<table>
+  <thead><tr><th style="width:30%">En la versión del Parcial 2</th><th>Cambio aplicado</th></tr></thead>
+  <tbody>
+    <tr><td>Los dispositivos que originan la telemetría no aparecían como actores.</td><td>Se agregaron <b>Smart Meter</b> y <b>Macromedidor</b> como actores externos asociados a «Recibir y procesar datagramas AMI».</td></tr>
+    <tr><td>La «Terminal móvil de campo» figuraba como actor, aunque es el medio y no quien reporta.</td><td>El actor es el <b>Técnico de cuadrilla</b>. La terminal queda en el Deployment (nodo «Terminal de cuadrilla», componente C15).</td></tr>
+    <tr><td>R7 se resumía en tres inclusiones genéricas.</td><td>Se detalló el cálculo real: definir mes y alcance, obtener la energía inyectada del macromedidor, identificar medidores asociados, sumar su consumo, calcular la diferencia y el porcentaje, calcular el balance por transformador y consolidar. Se separó la consulta de resultados.</td></tr>
+    <tr><td>R4/R9 se veían como una sola supervisión.</td><td>Se separaron: consultar zonas y circuitos asignados, listar circuitos de una zona, supervisar el estado en el mapa, ubicar transformadores y circuitos, y como extensiones explorar un circuito y consultar los medidores de un transformador.</td></tr>
+    <tr><td>Acceso y asignaciones mezclados en casos muy amplios.</td><td>Administrar usuarios y gestionar roles y permisos quedan como casos distintos, igual que asignar zonas y asignar circuitos.</td></tr>
+    <tr><td>La consulta externa no dejaba clara la autorización.</td><td>El historial de consumo incluye «Verificar autorización de acceso», y los indicadores de calidad y de continuidad son casos separados.</td></tr>
+  </tbody>
+</table>
+
+<h3>1.2 Diagrama de Despliegue</h3>
+<table>
+  <thead><tr><th style="width:30%">En la versión del Parcial 2</th><th>Cambio aplicado</th></tr></thead>
+  <tbody>
+    <tr><td>Dos cajas «Worker AMI» duplicadas (ambas con C1, C2 y C3) sin mostrar nada distinto.</td><td>Queda un solo entorno «Worker AMI» que representa las réplicas, con notas que explican cuántas son, cómo se les reparte la carga y qué pasa si una falla.</td></tr>
+    <tr><td>Interfaces dibujadas sin consumidor («volando»), sobre todo las del cliente web.</td><td>Se agregó <b>C14. Cliente Web COD</b> en la estación del operador y <b>C15. Aplicación móvil de campo</b> en la terminal; las interfaces de asignaciones, mapa, autenticación y reportes quedan ancladas a quien las usa.</td></tr>
+    <tr><td>No había infraestructura de mensajería.</td><td>Nuevo nodo «Servidor de mensajería» con exchange <code>ami.estado</code>, cola <code>cod.actualizaciones</code> y cola de errores, con enlaces AMQP para publicar y consumir.</td></tr>
+    <tr><td>Los patrones no se reconocían en el diagrama.</td><td>Se agregaron los componentes (publicador y consumidor confiable, cola de tareas, gestor de hilos, Modelo/Vista/Controlador) y notas por patrón: MVC, Observer, Producer-Consumer, Thread Pool, Asynchronous Queuing, Reliable Messaging, Transactional Outbox, Inbox y replicación.</td></tr>
+    <tr><td>El almacenamiento solo mencionaba particionamiento.</td><td>La nota ahora indica particionamiento por periodo y medidor y replicación de datos.</td></tr>
+  </tbody>
+</table>
