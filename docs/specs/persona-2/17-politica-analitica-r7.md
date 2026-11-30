@@ -83,6 +83,7 @@ La normalización, la topología y el balance producen estado y flags separados.
 | Registros duplicados | Identidad por clave de fuente; si no existe, clave lógica acordada por dispositivo/canal/instante o intervalo. Duplicados idénticos se contabilizan una vez. Misma clave con contenido diferente es conflicto; no elegir una fila arbitrariamente | `VALID` + `IDENTICAL_DUPLICATE_IGNORED`; conflicto `INVALID` + `DUPLICATE_CONFLICT` |
 | Llegada desordenada | Ordenar determinísticamente por instante, ID de fuente y clave lógica antes de calcular. El orden de entrada no cambia el resultado | `VALID` + `INPUT_REORDERED`; esto no corrige huecos |
 | Medición faltante | No convertir a cero ni imputar. Comparar contra el inventario topológico y cobertura esperada; si falta energía macro o una contribución smart esperada, no emitir balance completo | `INCOMPLETE` + `MISSING_MACRO` o `MISSING_EXPECTED_SMART_METER` |
+| Transformador esperado faltante en un circuito | Comparar el inventario topológico completo con los resultados presentes; no publicar el subtotal de los transformadores disponibles como balance oficial | `INCOMPLETE` + `MISSING_EXPECTED_TRANSFORMER` |
 | Contador reiniciado | Segmentar solo con evidencia explícita de reset y lecturas que cubran los deltas a ambos lados. Si queda energía entre lecturas desconocida, declarar el mes incompleto | `INCOMPLETE` + `COUNTER_RESET_UNRESOLVED`; segmentación válida puede llevar `COUNTER_RESET_SEGMENTED` |
 | Contador desbordado | Corregir una disminución solo si se conoce el módulo/rango del registro, la cantidad de rollover y los límites de las lecturas. Delta candidato para un rollover: `(módulo − anterior) + nuevo` | Sin evidencia, `INCOMPLETE` + `COUNTER_DECREASE_UNEXPLAINED`; aplicado con evidencia, `COUNTER_ROLLOVER_APPLIED` |
 | Energía mensual/intervalo negativa | Rechazar como dato inválido bajo semántica de consumo/inyección no negativa. Flujos firmados requieren normalización previa explícita | `INVALID` + `NEGATIVE_INPUT_ENERGY` o `UNKNOWN_POWER_SIGN` |
@@ -280,7 +281,7 @@ Tipos enumerados propuestos:
 - `EnergyQualityStatus`: `VALID`, `INCOMPLETE`, `INVALID`.
 - `BalanceQualityStatus`: `VALID`, `INCOMPLETE`, `INVALID`, `ZERO_MACRO`, `REVIEW_REQUIRED`, `EMPTY_POPULATION`.
 - `EnergyClassification`: `NORMAL`, `WATCH`, `CRITICAL`, `NOT_EVALUABLE`.
-- `QualityFlag`: al menos las flags de §4; se extienden solo con cambio versionado.
+- `QualityFlag`: al menos las flags de §4, incluida `MISSING_EXPECTED_TRANSFORMER`; se extienden solo con cambio versionado.
 
 Las listas/sets se copian a formas inmutables al construir el request/result. T04 implementó modelos y validaciones locales de acuerdo con esta propuesta; las firmas Java finales y las reglas que dependan de consumidores continúan sujetas a revisión externa. El request implementado rechaza rango invertido, filas fuera del rango, versiones incompatibles, asociaciones ausentes/ambiguas, IDs duplicados conflictivos y parámetros inválidos; no hace coerción silenciosa. Todas las filas corresponden a `dataVersion`, `topologyVersion` y `normalizationPolicyVersion` declaradas. La normalización es una función pura sobre observaciones ya parseadas; no abre archivos ni accede a C4/C6. El cálculo R7 consume energías normalizadas y topología proporcionadas como valores. El acceso a histórico/topología, parsing CSV, concurrencia, particionado y ejecución pertenecen a los adaptadores o a P3/P4 según 14.
 
@@ -331,38 +332,38 @@ Valores calculados independientemente por suma, resta y razón decimal; no son r
 
 Estado de calidad describe la posibilidad/confianza del cálculo; clasificación describe el umbral energético. No son sinónimos y no se deducen uno del otro.
 
-## 11. Aprobaciones pendientes y uso de política provisional en T04
+## 11. Aprobaciones pendientes y uso de política provisional en T04–T06
 
 | Decisión | Quién debe confirmar | Bloqueo/impacto |
 |---|---|---|
-| Si existe macromedidor de cabecera y frontera oficial del balance de circuito | Responsable de R7/docentes; P3/P4 revisan consumo | Puede cambiar la fórmula de circuito propuesta |
+| Si existe macromedidor de cabecera y frontera oficial del balance de circuito | Responsable de R7/docentes; P3/P4 revisan consumo | T06 implementa localmente la suma de balances descendientes como propuesta; una cabecera/frontera distinta puede exigir cambiarla |
 | Formato(s), unidades, cadencia, calidad, precision/scale, muestras de límites y semántica firmada | Responsable del dataset/docentes | Impide elegir normalizador definitivo y declarar el año real evaluable (B04) |
 | Zona horaria y fuente de timestamp; cambios topológicos durante mes | Responsable de datos y consumidores | Debe versionarse con los datos; prohibido usar zona de host |
 | Política de identidad/dedupe y evidencia de reset/rollover | Responsable del dataset; consumidores revisan equivalencia | Define normalización/contabilización sin silencios |
 | Umbral porcentual, meses consecutivos, cobertura mínima y tratamiento de vacío/residual negativo | Responsable funcional R7/docentes con P3/P4 | Impide clasificación productiva definitiva (B05) |
-| Confirmación del contrato Java/package/estados/flags y precisión propuesta | P3/P4 consumidores y responsable funcional | T04 materializó el modelo local provisional; la aprobación sigue necesaria antes de declararlo contrato final |
+| Confirmación del contrato Java/package/estados/flags y precisión propuesta | P3/P4 consumidores y responsable funcional | T04 materializó el dominio y T05 el cálculo local por transformador bajo la política provisional; la aprobación sigue necesaria antes de declararlo contrato final |
 
-T04 se ejecutó bajo una **política provisional explícita**, sin esperar aprobación de T02 y limitado a:
+T04–T06 se ejecutaron bajo una **política provisional explícita**, sin esperar aprobación de T02 y con estos límites:
 
 1. Crear modelos inmutables para el futuro cálculo puro de energías mensuales ya normalizadas; no abrir el dataset ni elegir su formato.
-2. Mantener la fórmula confirmada por transformador como oráculo de fixture; reservar su cálculo productivo para T05 y la consolidación provisional de circuito para T06.
-3. Exigir que el caller pase explícitamente `YearMonth`, `ZoneId`, versiones de datos/topología/política, cobertura y, para clasificación, umbral/racha sintéticos o aprobados; no codificar defaults oficiales.
-4. Probar solo fixtures sintéticos con los oráculos de §9 y marcar estados/flags; aplazar T08 y validación del histórico real hasta B04.
+2. T04 conserva los oráculos de transformador/circuito; T05 implementa el balance mensual por transformador y T06 consolida esos resultados. La fórmula de circuito es una propuesta local, pendiente de confirmar frontera y posible macromedidor de cabecera.
+3. Mantener versionado el `R7Request` de nivel superior; T05/T06 reciben `YearMonth`, zona explícita, `TopologySnapshot` y `R7Policy` versionados, y cobertura en cada `MonthlyEnergy`. La sobrecarga T06 ligada a `R7Request` verifica rango mensual, pertenencia de filas y `normalizationPolicyVersion`; `DataVersion` permanece en el sobre común. Para clasificación, pasar umbral/racha explícitos; no codificar defaults oficiales.
+4. T04 prueba representación de fixtures; T05/T06 consumen los oráculos sintéticos existentes de §9 y AT-14–16. T07/T08 se ejecutan según sus tareas; validar la semántica histórica real requiere B04.
 5. Mantener T03 parcial y registrar cualquier decisión de P3/P4/docentes como ADR/versionado; no acoplar a Ice ni a componentes externos.
 
-El registro de ejecución y sus verificaciones están en `10-pendientes-trazabilidad.md`. T04 implementó modelos de dominio y pruebas de representación de fixtures, pero no algoritmos R7 ni normalización; AT-14/15/16 no se consideran satisfechos matemáticamente. La política T03 conserva su estado parcial y sus aprobaciones pendientes.
+El registro de ejecución y sus verificaciones están en `10-pendientes-trazabilidad.md`. T04 implementó modelos de dominio y fixtures; T05/T06 implementaron y probaron balances mensuales de transformador y circuito con AT-14–16 sintéticos y la política provisional. T07/T08 se desarrollaron localmente en §§15–16; la validación de datos históricos sigue pendiente. La fórmula de circuito y el flag nuevo `MISSING_EXPECTED_TRANSFORMER` requieren revisión externa; esta implementación no convierte las decisiones de T03 en acuerdos oficiales ni cierra sus aprobaciones externas.
 
 ## 12. Trazabilidad SDD
 
-| Requisito/capacidad | Regla propuesta | Evidencia local de T03 | Estado permitido |
+| Requisito/capacidad | Regla propuesta | Evidencia local | Estado permitido |
 |---|---|---|---|
-| R7/F1 §2.4.4 y F7 CRC-08 | Fórmula mensual por transformador y porcentaje sobre macro | §3 y oráculos T1/T2 | Fórmula respaldada; aún sin implementación ni validación con dataset |
-| Balance de circuito | Suma de energías antes del porcentaje | §3; ejemplo `4000/3650/350/8.75%` | Propuesta, pendiente de confirmar cabecera/frontera |
+| R7/F1 §2.4.4 y F7 CRC-08 | Fórmula mensual por transformador y porcentaje sobre macro | §3; fixtures y pruebas T05 en `09-testing.md` | Implementación local verificada para AT-14/15 con entradas sintéticas; sin validación con dataset |
+| Balance de circuito | Suma de energías antes del porcentaje | §3; AT-16 en `09-testing.md` | Implementación local verificada con fixture sintético; la propuesta de frontera/cabecera sigue pendiente de confirmar |
 | Normalización del año docente | Cuatro estrategias según semántica observada | §2; D0/B04 sigue requerido | Definido como contrato condicional, dataset no perfilado |
 | Calidad y cobertura | Reglas explícitas sin imputación, duplicado silencioso ni porcentaje parcial | §4, §10 | Política P2 provisional, pendiente aprobación |
-| Criticidad energética | Umbral y meses consecutivos requeridos, comparación inclusiva, hueco rompe racha | §5 y casos sintéticos | Algoritmo lógico propuesto; valores oficiales pendientes |
-| Java compartido sin infraestructura | API R7 con `BigDecimal`, `YearMonth` y versiones | §6–8; modelos/fixtures de T04 y evidencia en 10 | Modelos locales implementados según propuesta; sin algoritmo matemático ni aprobación de consumidores |
-| AT-12–17 / exactitud R7 | Oráculos numéricos/negativos y estados | §9–10; cálculo independiente documentado en 10 | Evidencia documental matemática, no prueba del código; AT no se marca aprobada |
+| Criticidad energética | Umbral y meses consecutivos requeridos, comparación inclusiva, hueco rompe racha | §5, AT-17 y pruebas T07 en `09-testing.md` | Servicio implementado/verificado localmente bajo política provisional; valores oficiales pendientes |
+| Java compartido sin infraestructura | API R7 con `BigDecimal`, `YearMonth` y versiones | §6–8; modelos T04 y calculador T05 | Núcleo local por transformador implementado y verificado; contrato sujeto a aprobación de consumidores |
+| AT-12–17 / exactitud R7 | Oráculos numéricos/negativos y estados | §9–10; pruebas ejecutadas AT-14–17; ver 09/10 | AT-12–17 verificadas localmente con fixtures sintéticos y política provisional; núcleo local de AT-18/19 ejercitado; baseline externo y validación de dataset pendientes |
 
 ## 13. Registro de cambios
 
@@ -372,8 +373,77 @@ El registro de ejecución y sus verificaciones están en `10-pendientes-trazabil
 
 **Resultado: no se encontró contradicción entre la política matemática T03 y R7 del enunciado original.** F9 p. 3 pide estimar por mes los balances y porcentajes no técnicos de todos los circuitos y transformadores, comparando la inyección registrada por el macromedidor del transformador con la suma de consumos de sus Smart Meters asociados usando datagramas históricos del año piloto. Esto coincide con la fórmula por transformador de §3 y no contradice el cálculo residual ni la cautela de no presentar el residuo como prueba de fraude confirmado.
 
+## 15. Implementación local T07 — clasificación energética
+
+La tarea T07 materializa las reglas de §5 sin modificar sus parámetros provisionales ni la política versionada P2-R7-POLICY-01 v0.1. `EnergyClassificationService` recibe un `R7Result` y el `R7Request` que declara su contexto; comprueba versiones de datos, topología, normalización y política, rango y zona. Aplica una única rutina a las series independientes de cada transformador y circuito y utiliza la topología del request para completar cada mes ausente como `INCOMPLETE`/`NOT_EVALUABLE`.
+
+El oráculo AT-17 sintético (umbral `15%`, tres meses, solo para prueba) produjo `WATCH, WATCH, CRITICAL, NOT_EVALUABLE` para `20%, 15%, 16%, ausencia` y `WATCH` al reanudar la serie después del hueco. Las pruebas verifican además límite inclusivo, duración exacta y superior, reinicio por mes normal/no evaluable, cambio de año, estados inválidos, macro cero, residual negativo, datos desordenados/duplicados, aislamiento por entidad, versiones y concurrencia controlada. El comparador usa los valores de energía sin redondear (`100 × lossKwh` frente a `thresholdPct × macroKwh`) y deja intactos los datos y flags originales.
+
+La implementación y AT-17 quedan verificadas localmente; no aprueban umbrales funcionales oficiales, ni el contrato Java por P3/P4, ni la política R7 en general. La clasificación `CRITICAL` representa el indicador energético solicitado y no es evidencia definitiva de fraude. Al cierre de T07, T08 no se había iniciado; su ejecución local posterior consta en §16. El registro de comandos, reportes Surefire y archivos propios está en `10-pendientes-trazabilidad.md`.
+
 La figura 1 (F9 p. 2) organiza circuitos → transformadores → macromedidor y Smart Meters por transformador. Por ello, sumar una vez las energías de los transformadores y luego calcular el porcentaje de circuito es una consolidación coherente con la jerarquía representada; F9 no define una fórmula algebraica independiente para circuito ni muestra un medidor de cabecera. La consolidación sigue etiquetada como propuesta y el posible medidor de cabecera como pregunta pendiente, no se cambia silenciosamente el contrato matemático.
 
 F9 confirma CSV estructurado para topología y registros del año piloto, pero no layout, nombres de columnas, unidades, cadencia histórica, timezone, resets ni si los valores son acumulados o por intervalo. Por tanto las cuatro estrategias condicionales de §2 siguen necesarias y no contradicen el enunciado. Las magnitudes de escala, cadencia, R11 y R13 contextualizan la arquitectura completa; no cambian las fórmulas R7 ni convierten el cálculo puro en infraestructura.
 
 **Corrección aplicada:** ninguna al contenido matemático P2-R7-POLICY-01 v0.1. Se añade esta trazabilidad de fuente y se actualizan las especificaciones de contexto/CSV por F9; estados, fixtures sintéticos, API propuesta y decisiones pendientes de T03 se conservan.
+
+
+## 17. Remediación funcional REM-01 (2026-11-28)
+
+Este addendum materializa correcciones de implementación bajo las reglas provisionales de esta política; no cambia P2-R7-POLICY-01 v0.1 ni sus parámetros, y no equivale a aprobación externa.
+
+- **Clasificación y cobertura (AUD-01):** un balance requiere cobertura conocida y `coverageFraction >= minimumCoverageFraction`. Si no alcanza el mínimo, su clasificación es `NOT_EVALUABLE` y el mes reinicia la racha. La regla se aplica de igual modo a series de transformadores y circuitos. Energías y metadatos de entrada se conservan.
+- **Residuo negativo (AUD-02):** los constructores públicos de balance no admiten un residual negativo en estado `VALID` ni clasificación `NORMAL`. Cuando sea matemáticamente negativo, se preserva con su signo y se acompaña de `NEGATIVE_RESIDUAL` y `REVIEW_REQUIRED` en el estado de revisión aplicable. Un macro cero conserva residual/porcentaje nulo e incluye `ZERO_MACRO_INPUT`; si el consumo es positivo el residual es negativo y también lleva las flags de revisión. La agregación de circuito puede conservar `NEGATIVE_RESIDUAL` por un miembro con residual negativo aunque el residual neto agregado no sea negativo; no se convierte por ello en `VALID` automáticamente.
+- **Muestras de potencia (AUD-03):** cada observación negativa se rechaza por su propio `sourceRecordId` antes de formar pares. Se integran solamente pares adyacentes originales que no involucren observaciones rechazadas; una muestra descartada no se elimina para unir artificialmente sus vecinos. El motivo `UNKNOWN_POWER_SIGN`, el rechazo y las flags se conservan, sin energía inventada ni atribución a observaciones válidas.
+- **Procedencia de normalización (AUD-04):** la integración recomendada conserva los `NormalizationResult` originales y usa `R7Request.fromNormalizationResults(...)`. La fábrica exige tokens verificables enlazados con datos y filas normalizadas, y rechaza mezclas de versiones de datos/topología/política, períodos fuera del request, particiones repetidas y metadata ausente o filas alteradas. Los constructores anteriores se conservan; un request legacy se marca como no verificado. El token enlaza datos declarados durante la ejecución, pero no autentica el origen externo del dataset.
+
+La evidencia de reproducción anterior a cada corrección, resultados posteriores, archivos modificados, impacto del record/API, migración y decisiones pendientes está en [`auditoria/09-remediacion-funcional.md`](auditoria/09-remediacion-funcional.md). PERF-01–05 siguen abiertos y no se supera el Quality Gate general.
+
+
+## 16. Implementacion local T08 — normalizacion mensual (2026-11-28)
+
+Esta seccion registra la materializacion local de las reglas condicionales de §2-4; no revisa ni convierte P2-R7-POLICY-01 v0.1 en una politica aprobada. B04 sigue pendiente: no hay esquema, unidad, cadencia, zona o semantica docente confirmados. Ninguna estrategia se selecciona automaticamente desde magnitudes ni nombres de archivo.
+
+### API y particion
+
+`MonthlyEnergyNormalizer.normalize(NormalizationRequest)` es la entrada publica. `NormalizationRequest` contiene `DataVersion`, un `MeterId`/`MeterKind`, `YearMonth`, `ZoneId`, `TopologySnapshot`, `R7Policy`, `EnergyNormalizationPolicy` versionada y observaciones inmutables de un solo dispositivo. El consumidor procesa una particion dispositivo-mes con lecturas dentro del periodo y solo las anclas de frontera necesarias; no se requiere cargar el dataset anual. `NormalizationResult` incluye las versiones, la identidad/mes, `MonthlyEnergy` por asociacion activa, rechazos, motivos de rechazo y conteos. Cada energia preserva kWh, coverageFraction, estado/flags, asociacion y version de normalizacion.
+
+### Estrategias materializadas
+
+- `CUMULATIVE_COUNTER`: ordenar por instante y calcular `delta = lectura_actual - lectura_previa` solo con transicion `CONTINUOUS`; `FIRST` establece ancla y nunca se suma. Se exigen observaciones en los limites del mes y de cada cambio de asociacion para cubrir el tramo. Una disminucion sin evidencia queda incompleta; no se toma valor absoluto ni se adivina reset. Reset se segmenta solo con evidencia explicita `BEFORE_RESET`/`AFTER_RESET` en el mismo instante, sin energia atribuida al salto. Rollover solo con politica que declara modulo y maximo de rollovers, count positivo y ambos registros dentro del modulo; `delta = modulo x count + nuevo - previo`. Cualquier otro caso no calcula delta.
+- `INTERVAL_ENERGY`: sumar energia no negativa de cada intervalo unico completamente dentro del mes y exactamente una asociacion. No hay prorrateo al cruzar mes o topologia. Solapamientos parciales son invalidos; duplicados logicos iguales se cuentan una vez.
+- `POWER_INTERVAL`: para potencia media declarada, `kWh = kW x horas`. Un intervalo que cruce el mes/asociacion queda sin atribuir, sin distribuir proporcionalmente.
+- `POWER_SAMPLES`: requiere politica explicita `LEFT_HOLD` o `LINEAR_INTERPOLATION` y `maximumSampleGap`. Integra unicamente pares de muestras que cierran el intervalo y respetan ese gap, con `BigDecimal`; la forma temporal declarada permite integrar segmentos en limites de mes/asociacion. No extrapola antes de primera muestra ni despues de ultima. Potencia negativa queda invalida con signo no resuelto.
+- `MONTHLY_AGGREGATE`: admite una fila completa del `YearMonth` solicitado solo cuando hay una unica asociacion que cubre el mes entero. Un agregado incompleto, de otro mes o no atribuible no se duplica/clona entre asociaciones.
+
+Las unidades admitidas se declaran como kWh, Wh, kW o W y deben coincidir con la estrategia y cada observacion; Wh/W se convierten exactamente con escala decimal. La division de segundos/hora y la interpolacion no terminantes usan `MathContext.DECIMAL128`; suma, resta y conversiones exactas no redondean. El limite del mes es semiabierto desde `YearMonth.atDay(1).atStartOfDay(ZoneId)` hasta el inicio del mes siguiente; por ello contempla anio nuevo, bisiesto y zonas con cambios de offset.
+
+### Calidad y no-imputacion
+
+Las lecturas contradichas por mismo ID/llave logica, unidad/estrategia incompatible, solapamiento o magnitud energetica negativa no producen total valido. Duplicado identico deja flag `IDENTICAL_DUPLICATE_IGNORED`. Huecos, cobertura menor que `R7Policy.minimumCoverageFraction`, frontera faltante, decremento/reset no resuelto o intervalo no atribuible producen `INCOMPLETE` con energia desconocida (`null`), nunca cero. Una diferencia medida exactamente cero puede ser `VALID` si su cobertura pasa la politica explicita. El valor minimo de cobertura sigue siendo parametro de la politica provisional, no un default.
+
+`SOURCE_SEMANTICS_UNRESOLVED` es una flag adicional local para entradas cuya interpretacion o unidad declarada no coincide. Consumidores Java deben usar nombres simbolicos, nunca ordinales; revisar el enum antes de congelar su contrato. T05 conserva su contrato: admite una fila por Smart Meter y una entrada macro mensual. Si un medidor tiene varias asociaciones activas dentro del mismo transformador/mes, T05 conserva `BOUNDARY_UNALLOCATED`; si cambia de transformador, P3/P4 deben separar las filas por asociacion al construir cada entrada. Un cambio de macromedidor dentro del mes no se agrega por T05; su balance queda no evaluable hasta que P3/P4 acuerden un contrato consumidor compatible.
+
+### Evidencia, frontera de integracion y estado
+
+Fixtures `at-12-13-monthly-normalization.properties` y `r7-normalization-end-to-end.properties` son sinteticos. AT-12 verifica `1000` al inicio de enero y `1120` al inicio de febrero -> `120 kWh`. AT-13 cubre duplicado exacto/conflictivo, falta de frontera, decremento desconocido, reset segmentado, rollover declarado, energia negativa, intervalo solapado y corte de mes/asociacion. La prueba extremo a extremo normaliza macro `1000 kWh` y Smart Meter `800 kWh`, reutiliza T05/T06/T07 y contrasta independientemente `200 kWh`, `20%` y `CRITICAL` con umbral `15%`/K=1 solo para fixture.
+
+P3/P4 deben mantener particiones y versiones coherentes, usar una estrategia/unidad explicitamente acordada, suministrar anclas al inicio/fin y en cambios topologicos, no contar el mismo ancla como delta dos veces en meses vecinos y no aceptar `INCOMPLETE` como energia mensual oficial. Para potencia muestreada deben conservar muestras de cierre y aplicar el gap declarado. P4 mantiene despacho, paralelismo y reduccion; este core no crea threads ni mecanismos de concurrencia.
+
+El codigo y fixtures ejecutan localmente los casos indicados; no acreditan AT-18 completo (baseline en los dos consumidores), AT-19 anual, parser/CSV real, estabilidad de semantica docente o aprobacion de P3/P4. T08 figura parcial por esos gates; T09 no se inicia en este cierre. Conteos, JAR y comandos efectivos quedan en `09-testing.md` y `10-pendientes-trazabilidad.md`.
+
+## 18. Remediación local de rendimiento REM-02
+
+Se implementaron localmente PERF-01–05 sin cambiar P2-R7-POLICY-01 v0.1, la aritmética `BigDecimal`, estados/flags de calidad, cobertura ni procedencia. Topología y memberships usan agrupación, orden e índices inmutables; los solapamientos usan barrido; y `R7ProcessingContext` más `R7StreamingClassifier` permiten normalizar y balancear dispositivo-mes/transformador-mes/circuito-mes y clasificar con cursor temporal, sin guardar un conjunto anual de filas dentro del núcleo. Los meses faltantes deben enviarse explícitamente para romper la racha.
+
+P3/P4 deben preferir la API incremental para el histórico grande, compartir el mismo `TopologyIndex` y contexto por versiones, conservar cada `NormalizationResult` hasta balancear su mes y mantener un cursor por entidad en orden cronológico. No debe marcarse balance completo sin todas las particiones/cobertura requeridas ni unir contextos/versiones. `R7Request.fromNormalizationResults` y la clasificación batch permanecen para compatibilidad, con coste de memoria proporcional al rango completo; no son necesarias en la nueva ruta para procesar el histórico.
+
+Estado de código local: PERF-01–05 corregidos y probados; AUD-05 y los gates externos del dataset/contratos permanecen pendientes. El Quality Gate general sigue abierto. Ver `auditoria/10-remediacion-rendimiento.md` para complejidad, memoria, API, pruebas y límites; esta remediación no implementa workers, coordinación distribuida ni benchmarks comparativos de P4.
+
+## 19. Remediación documental y preparación del gate local REM-03 (2026-11-29)
+
+AUD-05 queda corregido en el README del artefacto y la descripción Maven: ahora reflejan el núcleo T04–T08 real y apuntan a sus límites provisionales. Se documenta y ejecuta una guía Java de integración P3/P4 con normalización, fábrica de procedencia, balance, clasificación batch/particionada, continuidad y reset por mes faltante. Se añaden pruebas de marzo/noviembre DST y ejecución del ejemplo; las verificaciones de duplicación y falta de población se agregan a una regresión de particiones existente. No cambia el contenido de P2-R7-POLICY-01 v0.1.
+
+Se revalidaron AUD-01–04 y PERF-01–05 en el código, con resultados y limitaciones en `auditoria/13-matriz-cierre-hallazgos.md`. `mvn -f src/analitica-comun/pom.xml clean verify` concluye BUILD SUCCESS con 117 pruebas, 0 fallos, 0 errores y 0 omitidas. La API de records conserva ciertos overloads, no compatibilidad reflexiva, serializada o de igualdad. `R7ClassificationCursor` y las particiones son objetos en memoria atados al mismo contexto; mover una serie temporal entre JVM requiere un contrato versionado futuro.
+
+El Quality Gate **local R7** queda APTO para continuar hacia T09; el Quality Gate **integral** permanece abierto por B04/B05, aprobación e integración P3/P4, AT-18 y AT-19 real. No se inicia T09 y la falta del CSV no se declara automáticamente bloqueante para trabajo independiente del simulador. Ver [`auditoria/14-veredicto-local-r7.md`](auditoria/14-veredicto-local-r7.md).

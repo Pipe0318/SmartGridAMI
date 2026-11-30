@@ -1,0 +1,9 @@
+https://localhost:8443, https://127.0.0.1:8443 {
+    tls internal
+    handle /ws* {
+        reverse_proxy websocket:8081
+    }
+    handle /api/* {
+        reverse_proxy dashboard-api:8080
+    }
+}

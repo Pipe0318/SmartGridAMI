@@ -14,7 +14,8 @@ public record CircuitBalanceInput(CircuitId circuitId, YearMonth month,
         Objects.requireNonNull(month, "month is required");
         expectedTransformerIds = List.copyOf(Objects.requireNonNull(expectedTransformerIds, "expectedTransformerIds is required"));
         transformerInputs = List.copyOf(Objects.requireNonNull(transformerInputs, "transformerInputs is required"));
-        if (new HashSet<>(expectedTransformerIds).size() != expectedTransformerIds.size()) {
+        HashSet<TransformerId> expectedIds = new HashSet<>(expectedTransformerIds);
+        if (expectedIds.size() != expectedTransformerIds.size()) {
             throw new IllegalArgumentException("expected transformer IDs must be unique");
         }
         expectedTransformerIds.forEach(id -> Objects.requireNonNull(id, "expected transformer ID is required"));
@@ -22,7 +23,7 @@ public record CircuitBalanceInput(CircuitId circuitId, YearMonth month,
         for (TransformerBalanceInput input : transformerInputs) {
             Objects.requireNonNull(input, "transformer input is required");
             if (!input.circuitId().equals(circuitId) || !input.month().equals(month)
-                    || !expectedTransformerIds.contains(input.transformerId())) {
+                    || !expectedIds.contains(input.transformerId())) {
                 throw new IllegalArgumentException("transformer input does not belong to the expected circuit/month population");
             }
             if (!observed.add(input.transformerId())) {

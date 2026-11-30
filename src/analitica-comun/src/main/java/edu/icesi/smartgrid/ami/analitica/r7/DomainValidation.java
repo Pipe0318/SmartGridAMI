@@ -11,9 +11,11 @@ final class DomainValidation {
             QualityFlag.DUPLICATE_CONFLICT, QualityFlag.NEGATIVE_INPUT_ENERGY,
             QualityFlag.UNKNOWN_POWER_SIGN, QualityFlag.TOPOLOGY_CONFLICT,
             QualityFlag.TOPOLOGY_ORPHAN, QualityFlag.NON_DECIMAL_INPUT,
-            QualityFlag.UNIT_UNRESOLVED, QualityFlag.INTERVAL_OVERLAP);
+            QualityFlag.UNIT_UNRESOLVED, QualityFlag.INTERVAL_OVERLAP,
+            QualityFlag.SOURCE_SEMANTICS_UNRESOLVED);
     private static final Set<QualityFlag> INCOMPLETE_FLAGS = Set.of(
             QualityFlag.MISSING_MACRO, QualityFlag.MISSING_EXPECTED_SMART_METER,
+            QualityFlag.MISSING_EXPECTED_TRANSFORMER,
             QualityFlag.COUNTER_RESET_UNRESOLVED, QualityFlag.COUNTER_DECREASE_UNEXPLAINED,
             QualityFlag.COVERAGE_INCOMPLETE, QualityFlag.COVERAGE_UNKNOWN,
             QualityFlag.BOUNDARY_UNALLOCATED);
@@ -90,12 +92,13 @@ final class DomainValidation {
                 requireTotals(macroKwh, smartKwh, lossKwh, lossPct);
                 requireConsistentResidual(macroKwh, smartKwh, lossKwh);
                 if (macroKwh.signum() <= 0 || smartKwh.signum() < 0
-                        || percentageSignContradictsLoss(lossKwh, lossPct)) {
+                        || lossKwh.signum() < 0 || percentageSignContradictsLoss(lossKwh, lossPct)) {
                     throw new IllegalArgumentException("VALID balance requires a positive macro and a percentage consistent in sign with loss");
                 }
                 if (expectedCount == 0 || observedCount != expectedCount || coverageFraction == null) {
                     throw new IllegalArgumentException("VALID balance requires a non-empty fully observed population and known coverage");
                 }
+                validateResidualReviewFlags(lossKwh, flags, false);
                 if (hasAny(flags, INVALID_FLAGS) || hasAny(flags, INCOMPLETE_FLAGS)
                         || flags.contains(QualityFlag.NEGATIVE_RESIDUAL)
                         || flags.contains(QualityFlag.ZERO_MACRO_INPUT)
@@ -134,6 +137,7 @@ final class DomainValidation {
                     throw new IllegalArgumentException("ZERO_MACRO requires complete known inputs");
                 }
                 requireConsistentResidual(macroKwh, smartKwh, lossKwh);
+                validateResidualReviewFlags(lossKwh, flags, true);
                 requireNotEvaluable(classification);
                 if (!flags.contains(QualityFlag.ZERO_MACRO_INPUT)) {
                     throw new IllegalArgumentException("ZERO_MACRO balance requires ZERO_MACRO_INPUT");
@@ -149,6 +153,7 @@ final class DomainValidation {
                         || percentageSignContradictsLoss(lossKwh, lossPct)) {
                     throw new IllegalArgumentException("REVIEW_REQUIRED requires a positive macro and nonnegative input energy");
                 }
+                validateResidualReviewFlags(lossKwh, flags, true);
                 if (expectedCount == 0 || observedCount != expectedCount || coverageFraction == null
                         || hasAny(flags, INVALID_FLAGS) || hasAny(flags, INCOMPLETE_FLAGS)) {
                     throw new IllegalArgumentException("REVIEW_REQUIRED requires complete known inputs");
@@ -171,11 +176,21 @@ final class DomainValidation {
                     throw new IllegalArgumentException("EMPTY_POPULATION cannot also be invalid or incomplete");
                 }
                 if (anyTotals(macroKwh, smartKwh, lossKwh, lossPct)) {
-                    requireTotals(macroKwh, smartKwh, lossKwh, lossPct);
+                    Objects.requireNonNull(macroKwh, "diagnostic macroKwh is required");
+                    Objects.requireNonNull(smartKwh, "diagnostic smartKwh is required");
+                    Objects.requireNonNull(lossKwh, "diagnostic lossKwh is required");
                     requireConsistentResidual(macroKwh, smartKwh, lossKwh);
-                    if (macroKwh.signum() <= 0 || smartKwh.signum() < 0
-                            || percentageSignContradictsLoss(lossKwh, lossPct)) {
-                        throw new IllegalArgumentException("diagnostic population totals require positive macro and nonnegative input energy");
+                    if (macroKwh.signum() < 0 || smartKwh.signum() < 0) {
+                        throw new IllegalArgumentException("diagnostic population totals require nonnegative input energy");
+                    }
+                    validateResidualReviewFlags(lossKwh, flags, false);
+                    if (macroKwh.signum() == 0) {
+                        if (lossPct != null || !flags.contains(QualityFlag.ZERO_MACRO_INPUT)) {
+                            throw new IllegalArgumentException("zero-macro population diagnostic requires a null percentage and ZERO_MACRO_INPUT");
+                        }
+                    } else if (lossPct == null || percentageSignContradictsLoss(lossKwh, lossPct)
+                            || flags.contains(QualityFlag.ZERO_MACRO_INPUT)) {
+                        throw new IllegalArgumentException("positive-macro population diagnostic requires a coherent percentage");
                     }
                 }
             }
@@ -209,6 +224,20 @@ final class DomainValidation {
         return lossKwh.signum() > 0 && lossPct.signum() < 0
                 || lossKwh.signum() < 0 && lossPct.signum() > 0
                 || lossKwh.signum() == 0 && lossPct.signum() != 0;
+    }
+
+    private static void validateResidualReviewFlags(BigDecimal lossKwh, Set<QualityFlag> flags,
+                                                    boolean allowNegativeResidual) {
+        boolean negativeResidual = lossKwh.signum() < 0;
+        if (negativeResidual && (!allowNegativeResidual
+                || !flags.contains(QualityFlag.NEGATIVE_RESIDUAL)
+                || !flags.contains(QualityFlag.REVIEW_REQUIRED))) {
+            throw new IllegalArgumentException("negative residual must be preserved with NEGATIVE_RESIDUAL and REVIEW_REQUIRED flags");
+        }
+        if (flags.contains(QualityFlag.NEGATIVE_RESIDUAL)
+                && (!allowNegativeResidual || !flags.contains(QualityFlag.REVIEW_REQUIRED))) {
+            throw new IllegalArgumentException("NEGATIVE_RESIDUAL requires a review state and REVIEW_REQUIRED flag");
+        }
     }
 
     private static void requireNotEvaluable(EnergyClassification classification) {

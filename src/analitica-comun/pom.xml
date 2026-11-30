@@ -8,7 +8,7 @@
     <artifactId>analitica-comun</artifactId>
     <version>0.1.0-SNAPSHOT</version>
     <name>Smart Grid AMI - Analítica común Persona 2</name>
-    <description>Esqueleto local de la biblioteca R7 de Persona 2.</description>
+    <description>Biblioteca Java común para normalización energética mensual, balances R7 por transformador y circuito y clasificación con calidad, cobertura y procedencia verificables.</description>
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
