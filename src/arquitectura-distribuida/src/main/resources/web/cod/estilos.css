@@ -1,0 +1,42 @@
+*{box-sizing:border-box}
+body{margin:0;font:14px system-ui,Segoe UI,Roboto,sans-serif;background:#eef1f5;color:#1b2634}
+[hidden]{display:none!important}
+button,input,select{font:inherit;padding:6px 10px;border:1px solid #b9c4d1;border-radius:6px;background:#fff}
+button{cursor:pointer}
+button[type=submit]{background:#1f5fa8;border-color:#1f5fa8;color:#fff}
+.ingreso{min-height:100vh;display:grid;place-items:center;padding:16px}
+.tarjeta{background:#fff;padding:28px;border-radius:12px;box-shadow:0 6px 30px #0002;display:grid;gap:12px;width:min(340px,100%)}
+.tarjeta h1{margin:0}.tarjeta label{display:grid;gap:4px}
+.error{color:#b3261e;min-height:1em;margin:0}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:10px 16px;background:#14233a;color:#fff}
+header nav{display:flex;gap:6px;flex:1}
+header button{background:transparent;color:#fff;border-color:#ffffff44}
+header button.activa{background:#fff;color:#14233a}
+.chip{font-size:12px;padding:3px 8px;border-radius:99px;background:#7a2f2f}
+.chip.ok{background:#1f6b45}
+.aviso{margin:10px 16px 0;padding:8px 12px;border-radius:6px;background:#fff4ce}
+main{margin:16px}
+.panel{background:#fff;border-radius:10px;padding:14px;box-shadow:0 1px 4px #0001}
+.supervision{display:grid;grid-template-columns:minmax(0,2fr) minmax(280px,1fr);gap:16px}
+@media(max-width:900px){.supervision{grid-template-columns:1fr}}
+.mapa{height:62vh;min-height:360px;border:1px solid #d5dde7;border-radius:8px;background:#f4f7fa}
+/* solo el SVG propio (sin internet); Leaflet maneja los suyos */
+.mapa>svg{width:100%;height:100%}
+.mapa>svg circle{cursor:pointer;stroke:#fff;stroke-width:1.5}
+.contadores{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.leyenda{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;font-size:12px}
+.e{padding:3px 8px;border-radius:99px;color:#fff;font-size:12px}
+.e.NORMAL{background:#2e8b57}.e.ADVERTENCIA_SOBRECARGA{background:#d98a00}
+.e.SOSPECHA_FRAUDE{background:#7b3fb5}.e.CORTE_ENERGIA{background:#c62828}
+aside h2{font-size:14px;margin:14px 0 6px}
+.lista{list-style:none;margin:0;padding:0;max-height:180px;overflow:auto}
+.lista li{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid #edf0f4}
+.novedades li{font-size:12px}
+#detalle{max-height:240px;overflow:auto}
+.filtros{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-bottom:12px}
+.filtros label{display:grid;gap:4px}
+.tabla{overflow:auto;max-height:65vh}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border-bottom:1px solid #e3e8ef;padding:6px 8px;text-align:left;white-space:nowrap}
+th{position:sticky;top:0;background:#f1f4f8}
+tr.CRITICAL{background:#fdecec}tr.WATCH{background:#fff6e0}
