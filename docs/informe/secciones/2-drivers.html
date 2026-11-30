@@ -35,7 +35,7 @@
 <tr><th>Stimulus</th><td>El proceso se mata (SIGKILL) durante 15 s mientras entran 1.000 datagramas/s, incluidos Last Gasp y alarmas de manipulación.</td></tr>
 <tr><th>Artifact</th><td>Gateway, Worker AMI, outbox, RabbitMQ y consumidor del COD.</td></tr>
 <tr><th>Environment</th><td>Operación continua con al menos otra réplica de ingesta disponible.</td></tr>
-<tr><th>Response</th><td>El gateway saca la réplica de la rotación y reintenta en la otra; si cae el broker, los eventos esperan en el outbox y se publican al volver.</td></tr>
+<tr><th>Response</th><td>El gateway saca la réplica de la rotación y reintenta en la otra; si cae RabbitMQ, los eventos esperan en el outbox y se publican al volver.</td></tr>
 <tr><th>Response Measure</th><td>Detección en ≤ 15 s, servicio restablecido en ≤ 60 s, 0 datagramas confirmados perdidos y 100 % de las notificaciones del outbox procesadas por el COD.</td></tr>
 </tbody></table>
 
@@ -72,7 +72,7 @@
   <thead><tr><th></th><th>D2 Fiabilidad</th><th>D3 Latencia COD</th><th>D4 Disponibilidad</th><th>D5 Analítica</th><th>D6 Interop.</th><th>D7 Modificab.</th></tr></thead>
   <tbody>
     <tr><th>D1 Throughput</th><td>− (confirmar tras persistir)</td><td>− (comparten base y CPU)</td><td>+ (réplicas)</td><td>− (comparten almacenamiento)</td><td></td><td>− (más saltos)</td></tr>
-    <tr><th>D2 Fiabilidad</th><td></td><td>− (outbox y broker suman pasos)</td><td>+ (reintentos y réplicas)</td><td></td><td></td><td></td></tr>
+    <tr><th>D2 Fiabilidad</th><td></td><td>− (outbox y mensajería suman pasos)</td><td>+ (reintentos y réplicas)</td><td></td><td></td><td></td></tr>
     <tr><th>D3 Latencia COD</th><td></td><td></td><td>+ (resincronización)</td><td></td><td></td><td>+ (eventos desacoplados)</td></tr>
     <tr><th>D4 Disponibilidad</th><td></td><td></td><td></td><td>+ (reasignación de particiones)</td><td>− (validar sesión depende del COD)</td><td></td></tr>
     <tr><th>D6 Interop.</th><td></td><td></td><td></td><td></td><td></td><td>+ (contratos versionados)</td></tr>
@@ -85,7 +85,7 @@
     <tr><td><b>Desacoplamiento vs. sobrecarga de serialización</b> (D4, D7 ↔ D1)</td><td>Gateway, worker y almacenamiento son procesos separados con contratos Slice (binarios) y los lotes viajan juntos.</td><td>Más CPU y memoria total, y más cosas que desplegar y vigilar.</td></tr>
     <tr><td><b>Contrapresión vs. aceptar todo</b> (D1 ↔ D2)</td><td>Colas acotadas: cuando se llenan se rechaza y el emisor reintenta.</td><td>En picos extremos sube la latencia y aparecen reintentos; a cambio ningún proceso muere por memoria.</td></tr>
     <tr><td><b>Al menos una vez vs. duplicados</b> (D2)</td><td>Reintentos libres, con escritura idempotente e Inbox.</td><td>Una tabla de identificadores que crece y hay que depurar; no es «exactamente una vez».</td></tr>
-    <tr><td><b>Latencia de pantalla vs. simplicidad</b> (D3)</td><td>Push por WebSocket a partir de eventos confirmados, en vez de sondeo.</td><td>Broker adicional y lógica de resincronización al reconectar.</td></tr>
+    <tr><td><b>Latencia de pantalla vs. simplicidad</b> (D3)</td><td>Push por WebSocket a partir de eventos confirmados, en vez de sondeo.</td><td>Un servidor de mensajería adicional y lógica de resincronización al reconectar.</td></tr>
     <tr><td><b>Consistencia vs. disponibilidad del almacenamiento</b> (D2 ↔ D4)</td><td>Un solo C4 escritor sobre PostgreSQL: lectura, evento y outbox son atómicos. Réplica en streaming asíncrona.</td><td>C4 y el primario son punto único de falla; la promoción de la réplica es manual.</td></tr>
     <tr><td><b>Paralelismo vs. un solo disco</b> (D5)</td><td>Master-Worker con particiones de 256 MB.</td><td>Si el límite es el disco, agregar workers casi no acelera y consume más CPU y memoria.</td></tr>
     <tr><td><b>Interoperabilidad vs. seguridad y acoplamiento</b> (D6)</td><td>API REST versionada que valida cada sesión contra C11 por HTTPS.</td><td>Un salto más por petición y dependencia de que el COD esté disponible.</td></tr>

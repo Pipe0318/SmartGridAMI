@@ -4,7 +4,7 @@
   <thead><tr><th style="width:22%">Estilo</th><th>Dónde se ve y por qué</th><th style="width:28%">Alternativa descartada</th></tr></thead>
   <tbody>
     <tr><td><b>Distribuido multinodo, cliente-servidor por niveles</b></td><td>Borde (medidores, gateway, terminales) → ingesta → almacenamiento → servicios (COD, analítica, API) → clientes. Permite escalar la ingesta y la analítica por separado (D1, D5) y aislar fallas (D4).</td><td>Monolito: es nuestra línea base. Microservicios finos con una base por servicio: más complejidad sin un driver que la pida.</td></tr>
-    <tr><td><b>Orientado a eventos (publicar-suscribir)</b></td><td>Los cambios de estado confirmados salen de C4 por el broker y el COD reacciona (D3, D7). Quien persiste no conoce a quien muestra.</td><td>Que C4 llamara directamente a C7: acopla la ingesta a la disponibilidad del COD.</td></tr>
+    <tr><td><b>Orientado a eventos (publicar-suscribir)</b></td><td>Los cambios de estado confirmados salen de C4 por RabbitMQ y el COD reacciona (D3, D7). Quien persiste no conoce a quien muestra.</td><td>Que C4 llamara directamente a C7: acopla la ingesta a la disponibilidad del COD.</td></tr>
     <tr><td><b>Master-Worker (paralelismo de datos)</b></td><td>C8 reparte el histórico en particiones independientes y une resultados (D5).</td><td>Una cola de trabajos en base de datos: agrega escrituras y bloqueos sin necesidad.</td></tr>
     <tr><td><b>Capas dentro de cada nodo</b></td><td>Interfaces del diagrama → componentes → acceso a datos. El dominio (R12, catálogo, fórmulas R7) es una librería que comparten las dos implementaciones.</td><td>—</td></tr>
   </tbody>
@@ -13,11 +13,13 @@
 <h3>3.2 Fichas de patrones</h3>
 <p>Cada ficha responde: (a) qué driver y escenario ataca, (b) fuerzas en conflicto, (c) cómo se mapean los componentes de Dorfman a los participantes del patrón, y (d) ventajas, limitaciones y trade-offs.</p>
 
-<table class="ficha"><caption>Broker</caption><tbody>
-<tr><th>(a) Driver / QAW</th><td>D1, D4, D7 · QAW-1, QAW-4</td></tr>
-<tr><th>(b) Fuerzas</th><td>Los componentes están en nodos distintos y deben llamarse sin conocer sockets ni formatos; a la vez se quiere poco costo por mensaje.</td></tr>
-<tr><th>(c) Participantes</th><td><i>Broker</i>: runtime de ZeroC Ice (llamadas tipadas) y RabbitMQ (mensajes). <i>Cliente / servidor proxy</i>: proxies generados desde <code>SmartGrid.ice</code>. <i>Clientes</i>: Gateway, C1, C2, C3, C7, C13. <i>Servidores</i>: C1, C3, C4, C8.</td></tr>
-<tr><th>(d) Ventajas / límites</th><td>Transparencia de ubicación, contratos verificados al compilar, serialización binaria e invocación asíncrona. Ata a las partes al mismo IDL; hay que versionarlo.</td></tr>
+<p>Hay dos intermediarios y no cumplen el mismo papel: <b>ZeroC Ice</b> resuelve las invocaciones remotas (quien llama espera una respuesta) y <b>RabbitMQ</b> distribuye eventos de forma asíncrona (quien publica no sabe quién escucha). El patrón Broker es el primero; el segundo está en la ficha de Asynchronous Queuing. En las notas del diagrama, cuando se dice «ACK al Broker» o «aceptación del Broker» se habla de RabbitMQ como intermediario de mensajes.</p>
+
+<table class="ficha"><caption>Broker · invocaciones remotas con ZeroC Ice</caption><tbody>
+<tr><th>(a) Driver / QAW</th><td>D1, D4, D7 · QAW-1, QAW-2</td></tr>
+<tr><th>(b) Fuerzas</th><td>Los componentes están en nodos distintos y deben llamarse sin manejar sockets ni formatos, con poco costo por mensaje y con una respuesta que confirme.</td></tr>
+<tr><th>(c) Participantes</th><td><i>Broker</i>: el runtime de Ice de cada proceso (no hay un servidor central ni usamos IceGrid; las direcciones van por configuración). <i>Client proxy</i> y <i>server proxy</i>: código generado desde <code>SmartGrid.ice</code>. <i>Servidores</i>: C1 (<code>IRecepcionDatagramas</code>), C3 (<code>IConsultaEstadoEventos</code>), C4 (almacenamiento y consultas), C8 (<code>ICoordinadorAnalitico</code>). <i>Clientes</i>: gateway, C1, C2, C3, C6, C7, C8, C13 y los workers analíticos.</td></tr>
+<tr><th>(d) Ventajas / límites</th><td>Transparencia de ubicación, contratos revisados al compilar, serialización binaria e invocación asíncrona. Los dos extremos tienen que estar arriba (por eso hay reintentos) y comparten el mismo IDL, que hay que versionar.</td></tr>
 </tbody></table>
 
 <table class="ficha"><caption>Proxy (Servicio Gateway AMI)</caption><tbody>
@@ -34,30 +36,30 @@
 <tr><th>(d) Ventajas / límites</th><td>Memoria y concurrencia acotadas; los hilos consumen lotes, lo que reduce llamadas a C4. La cola vive en memoria: si el worker muere se pierde lo no confirmado, y por eso el emisor o el gateway reintentan.</td></tr>
 </tbody></table>
 
-<table class="ficha"><caption>Asynchronous Queuing (eventos de estado)</caption><tbody>
+<table class="ficha"><caption>Asynchronous Queuing · distribución de eventos con RabbitMQ (publicar-suscribir)</caption><tbody>
 <tr><th>(a) Driver / QAW</th><td>D1, D3, D7 · QAW-3</td></tr>
-<tr><th>(b) Fuerzas</th><td>Persistir no puede esperar a que el COD procese; el COD puede estar lento o caído.</td></tr>
-<tr><th>(c) Participantes</th><td><i>Productor</i>: C4 (publicador). <i>Canal</i>: exchange <code>ami.estado</code> y cola <code>cod.actualizaciones</code>. <i>Consumidor</i>: consumidor confiable que entrega a C7 (<code>IEventosEstadoPersistido</code>).</td></tr>
-<tr><th>(d) Ventajas / límites</th><td>Desacople temporal y amortiguación de picos; se pueden agregar suscriptores enlazando otra cola. Consistencia eventual y un servidor más que operar.</td></tr>
+<tr><th>(b) Fuerzas</th><td>Persistir no puede esperar a que el COD procese; el COD puede estar lento o caído; mañana puede haber otro interesado en los mismos eventos.</td></tr>
+<tr><th>(c) Participantes</th><td><i>Publicador</i>: C4 (<code>PublicadorConfiableEventos</code>). <i>Intermediario de mensajes</i>: RabbitMQ. <i>Canal</i>: exchange <code>ami.estado</code> (ruta <code>estado.persistido</code>) y cola <code>cod.actualizaciones</code>. <i>Suscriptor</i>: consumidor confiable que entrega a C7 (<code>IEventosEstadoPersistido</code>).</td></tr>
+<tr><th>(d) Ventajas / límites</th><td>Desacople en el espacio y en el tiempo y amortiguación de picos; otro suscriptor se agrega enlazando su propia cola, sin tocar C4. Consistencia eventual, sin respuesta para quien publica y un servidor más que operar.</td></tr>
 </tbody></table>
 
 <table class="ficha"><caption>Reliable Messaging</caption><tbody>
 <tr><th>(a) Driver / QAW</th><td>D2 · QAW-2</td></tr>
 <tr><th>(b) Fuerzas</th><td>Redes y procesos fallan en cualquier punto; confirmar rápido arriesga pérdidas y confirmar tarde cuesta latencia.</td></tr>
 <tr><th>(c) Participantes</th><td>Exchange y colas durables (quorum), mensajes persistentes, <i>publisher confirms</i>, ACK manual después del commit, reintento diferido (<code>cod.actualizaciones.reintento</code>), DLQ y id de evento. En la ingesta, el acuse de Ice cumple el mismo papel, y si C4 no responde el worker retiene el lote y lo reintenta hasta 20 s antes de devolver el error.</td></tr>
-<tr><th>(d) Ventajas / límites</th><td>Ningún evento confirmado se pierde ante la caída de publicador, broker o consumidor. Entrega al menos una vez: exige consumidores idempotentes.</td></tr>
+<tr><th>(d) Ventajas / límites</th><td>Ningún evento confirmado se pierde ante la caída del publicador, de RabbitMQ o del consumidor. Entrega al menos una vez: exige consumidores idempotentes.</td></tr>
 </tbody></table>
 
 <table class="ficha"><caption>Transactional Outbox</caption><tbody>
 <tr><th>(a) Driver / QAW</th><td>D2 · QAW-2</td></tr>
-<tr><th>(b) Fuerzas</th><td>Guardar en la base y publicar en el broker son dos sistemas sin transacción común.</td></tr>
+<tr><th>(b) Fuerzas</th><td>Guardar en la base y publicar en RabbitMQ son dos sistemas sin transacción común.</td></tr>
 <tr><th>(c) Participantes</th><td><i>Transacción de negocio</i>: <code>RepositorioAmi.guardar</code> en C4 (lectura + evento + estado + fila en <code>ev.outbox</code>). <i>Message relay</i>: <code>PublicadorConfiableEventos</code> con <code>FOR UPDATE SKIP LOCKED</code>.</td></tr>
 <tr><th>(d) Ventajas / límites</th><td>No hay eventos sin dato ni datos sin evento. Agrega una escritura, un proceso que sondea la tabla y puede publicar dos veces.</td></tr>
 </tbody></table>
 
 <table class="ficha"><caption>Inbox (consumidor idempotente)</caption><tbody>
 <tr><th>(a) Driver / QAW</th><td>D2 · QAW-2</td></tr>
-<tr><th>(b) Fuerzas</th><td>El broker puede reentregar; el estado del mapa no debe aplicarse dos veces ni retroceder.</td></tr>
+<tr><th>(b) Fuerzas</th><td>RabbitMQ puede reentregar; el estado del mapa no debe aplicarse dos veces ni retroceder.</td></tr>
 <tr><th>(c) Participantes</th><td><i>Receptor</i>: <code>ConsumidorConfiableEventos</code>. <i>Inbox</i>: <code>rel.cod_inbox</code>, en la misma transacción que <code>rel.cod_estado</code>. En la ingesta, <code>ts.mensajes</code> cumple el mismo papel.</td></tr>
 <tr><th>(d) Ventajas / límites</th><td>Reentregas inofensivas. Una escritura extra por evento y una tabla que crece.</td></tr>
 </tbody></table>
@@ -98,7 +100,7 @@
     <tr><td>RabbitMQ para eventos</td><td>Cola en una tabla de PostgreSQL (nuestro prototipo anterior); Kafka; IceStorm</td><td>La cola en base de datos mezclaba persistencia con mensajería y no coincidía con el deployment; Kafka es mucho para este volumen de eventos; IceStorm no trae confirmaciones y DLQ como las que exige QAW-2.</td></tr>
     <tr><td>Proxy propio en el gateway</td><td>DNS round-robin o IceGrid</td><td>El DNS no detecta réplicas caídas a tiempo; IceGrid agrega un registro y nodos que no están en el diagrama.</td></tr>
     <tr><td>Cola acotada + pool fijo</td><td>Un hilo (o hilo virtual) por datagrama</td><td>Sin límite no hay contrapresión ni lotes de escritura.</td></tr>
-    <tr><td>Transactional Outbox</td><td>Escribir en base y broker «a la vez»; captura de cambios (CDC)</td><td>La doble escritura pierde eventos si algo falla en medio; CDC exige otra pieza de infraestructura.</td></tr>
+    <tr><td>Transactional Outbox</td><td>Escribir en la base y en RabbitMQ «a la vez»; captura de cambios (CDC)</td><td>La doble escritura pierde eventos si algo falla en medio; CDC exige otra pieza de infraestructura.</td></tr>
     <tr><td>Observer por WebSocket</td><td>Sondeo o Server-Sent Events</td><td>El sondeo no cumple QAW-3 (lo medimos en el monolito); el diagrama pide WSS.</td></tr>
     <tr><td>Master-Worker propio</td><td>Spark o Hadoop</td><td>Un solo archivo y cuatro núcleos no justifican esa plataforma.</td></tr>
   </tbody>

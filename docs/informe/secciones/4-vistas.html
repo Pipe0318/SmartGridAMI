@@ -27,7 +27,23 @@
 </table>
 <p>En los enlaces del diagrama, <b>HTTPS/REST</b> y <b>WSS</b> pasan por el servicio <code>https</code> (Caddy), que termina TLS; <b>AMQP</b> va a RabbitMQ; y <b>TCP/IP</b> entre ingesta, almacenamiento, analítica y COD es Ice o el protocolo de PostgreSQL. La lista completa de interfaces, con quién provee y quién consume cada una, está en <code>src/arquitectura-distribuida/README.md</code>.</p>
 
-<h3>4.4 Flujos principales en ejecución</h3>
+<h3>4.4 Realización física del despliegue</h3>
+<p>El diagrama muestra los nodos lógicos. Esta es la forma concreta en que se ejecutan con Docker Compose (<code>infra/compose.yaml</code>), incluidos los elementos que no se dibujan como nodo aparte.</p>
+<table>
+  <thead><tr><th style="width:19%">Servicio</th><th style="width:25%">Qué realiza del diagrama</th><th>Decisión de despliegue y relación con los demás</th></tr></thead>
+  <tbody>
+    <tr><td><code>https</code> (Caddy)</td><td>Terminación de los enlaces <b>HTTPS/REST</b> y <b>WSS</b></td><td>Único punto con TLS (puerto 8443, autoridad interna). Envía <code>/campo</code> y <code>/api/campo</code> por turnos a <code>worker-ami-1</code> y <code>worker-ami-2</code> revisando su salud; <code>/ws</code> a <code>cod:8081</code>; <code>/api/analitica</code> a <code>analitica:8090</code>; <code>/api/externa</code> a <code>api-externa:8095</code>; lo demás a <code>cod:8080</code>. Las llamadas de la analítica y de las APIs hacia el COD también pasan por él y verifican su certificado.</td></tr>
+    <tr><td><code>postgres</code></td><td>Artefactos Time-Series DB, Event Store y Base relacional</td><td>Instancia principal: recibe todas las escrituras y lecturas. Cada artefacto es un esquema (<code>ts</code>, <code>ev</code>, <code>rel</code>).</td></tr>
+    <tr><td><code>postgres-replica</code></td><td>«Replicación de datos» del clúster de almacenamiento</td><td>Copia por <i>streaming replication</i> asíncrona desde <code>postgres</code> (se crea con <code>pg_basebackup</code> y usa el slot <code>replica_1</code>). Queda en espera: la aplicación no lee de ella y la promoción a principal es manual.</td></tr>
+    <tr><td><code>analitica</code></td><td>Workers analíticos: C8 y C9</td><td>C8 actúa como coordinador (<i>master</i>): parte el histórico, entrega particiones y une los resultados. C9 los publica.</td></tr>
+    <tr><td><code>worker-analitico</code> × N</td><td>Workers analíticos que ejecutan las particiones de C8</td><td>N se fija con <code>AMI_WORKERS_ANALITICOS</code> (2 por defecto; en los experimentos de 1 a 8). Cada uno pide trabajo a C8 (<code>ICoordinadorAnalitico</code>, Ice) y lee su rango a través de C4 (<code>IConsultaHistorica</code>). Si uno cae, su partición vence y la toma otro.</td></tr>
+    <tr><td><code>worker-ami-1</code>, <code>worker-ami-2</code></td><td>Las dos réplicas de «Worker AMI»</td><td>Contenedores idénticos y sin estado persistente, detrás del gateway.</td></tr>
+    <tr><td><code>inicializar</code>, <code>simulador</code></td><td>No son nodos del sistema</td><td>El primero crea el esquema y carga topología, usuarios y resultados, y termina. El segundo representa medidores y macromedidores en las pruebas.</td></tr>
+  </tbody>
+</table>
+<p>Para las pruebas todo corre en un solo equipo: cada contenedor representa un nodo, se comunican por la red de Docker y los puertos se publican únicamente en la máquina local.</p>
+
+<h3>4.5 Flujos principales en ejecución</h3>
 <ol>
   <li><b>Telemetría:</b> medidor → gateway → C1 (cola) → hilo: C2 extrae, C3 clasifica → C4 (lectura, evento, estado y outbox en una transacción) → acuse.</li>
   <li><b>Alarma al operador:</b> publicador → <code>ami.estado</code> → <code>cod.actualizaciones</code> → consumidor (Inbox) → C7 → WebSocket → Modelo → Vista.</li>
@@ -36,7 +52,7 @@
   <li><b>Consulta externa:</b> cliente → C12 → valida sesión en C11 → C13 → C4.</li>
 </ol>
 
-<h3>4.5 Trazabilidad de requerimientos</h3>
+<h3>4.6 Trazabilidad de requerimientos</h3>
 <table>
   <thead><tr><th style="width:8%">Req.</th><th style="width:33%">Qué pide (resumen)</th><th>Cómo queda resuelto</th><th style="width:22%">Evidencia</th></tr></thead>
   <tbody>
@@ -57,10 +73,3 @@
     <tr><td>R15</td><td>Diagramas de estados antes del diseño</td><td>Restricción de proceso; esta entrega no incluye diagramas de estados nuevos</td><td>—</td></tr>
   </tbody>
 </table>
-
-<h3>4.6 Decisiones de realización</h3>
-<ul>
-  <li>Los tres artefactos de datos del clúster de almacenamiento son tres esquemas de una misma instancia de PostgreSQL. Así la lectura, el evento y el outbox quedan en una transacción.</li>
-  <li>Las dos réplicas de «Worker AMI» del diagrama son dos contenedores idénticos.</li>
-  <li>Todo se despliega en un equipo para las pruebas; cada contenedor representa un nodo y se comunican por la red de Docker.</li>
-</ul>

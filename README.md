@@ -2,7 +2,7 @@
 
 Proyecto final de Ingeniería de Software IV (2026-2) · Universidad Icesi.
 
-**Equipo:** Santiago Flórez Solarte · Juan Felipe Zuñiga · Juan Pablo Cubillos
+**Equipo:** Santiago Flórez Solarte · Juan Felipe Zuñiga · Juan Pablo Cubillos · Valentina Martinez
 
 El sistema recibe la telemetría de medidores inteligentes y macromedidores, clasifica los eventos, muestra el estado de la red a los operadores del COD en tiempo real y calcula el balance energético mensual (pérdidas no técnicas) sobre un año de datos. Está implementado dos veces:
 
@@ -159,15 +159,6 @@ Los resultados quedan en `docs/resultados/`. El informe se vuelve a generar con:
 ```powershell
 python scripts/informe/generar.py
 ```
-
-## Guion corto para la sustentación
-
-1. Levantar la distribuida y abrir el COD con `op01` y con `admin`.
-2. Correr el simulador con 500 datagramas por segundo y mostrar el mapa en vivo.
-3. Reportar un "fusible primario fundido" desde `/campo/` con `cuad01`.
-4. A mitad de la carga: `docker compose -f infra/compose.yaml kill worker-ami-1`, mostrar el log del gateway y que no se pierde nada. Luego `start`.
-5. Entrar como `analista`, recalcular y filtrar los transformadores críticos.
-6. Repetir la carga contra el monolito y comparar.
 
 ## Apagar
 
