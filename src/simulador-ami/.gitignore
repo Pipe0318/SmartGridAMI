@@ -1,6 +1,0 @@
-/target/
-/runs/
-*.log
-.env
-.env.*
-*.local
