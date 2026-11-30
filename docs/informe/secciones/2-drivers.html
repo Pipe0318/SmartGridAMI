@@ -1,0 +1,93 @@
+<h2>2. Drivers de arquitectura y escenarios QAW</h2>
+<h3>2.1 Contexto que condiciona la arquitectura</h3>
+<p>El negocio quiere mantener el suministro, reponer rápido ante fallas y bajar las pérdidas no técnicas. Para eso el sistema recibe telemetría continua de medidores y macromedidores (R6, R12), clasifica eventos (R1), muestra el estado de la red a 30 ingenieros operadores (R4, R9), calcula balances mensuales sobre un año de datos (R7) y entrega información a terceros (R14). R11 y R13 exigen crecer horizontalmente y seguir disponibles. Son restricciones: terminales de campo robustas (R2) y diseño documentado en UML 2.5 (R5, R15).</p>
+
+<h3>2.2 Priorización de drivers</h3>
+<p>Cada driver se calificó en valor para el negocio y en riesgo o dificultad técnica (Alto = 3, Medio = 2, Bajo = 1). La prioridad es el producto; los empates se resolvieron a favor del valor de negocio.</p>
+<table>
+  <thead><tr><th>#</th><th>Driver</th><th>Atributo</th><th>RF / RNF</th><th>Negocio</th><th>Riesgo</th><th>Puntaje</th></tr></thead>
+  <tbody>
+    <tr><td>D1</td><td>Absorber ráfagas masivas de datagramas sin perderlos</td><td>Rendimiento y escalabilidad</td><td>R6, R11, R13</td><td>Alto</td><td>Alto</td><td>9</td></tr>
+    <tr><td>D2</td><td>Entregar las señales críticas (Last Gasp, manipulación) aunque fallen nodos o enlaces</td><td>Fiabilidad</td><td>R1, R6</td><td>Alto</td><td>Alto</td><td>9</td></tr>
+    <tr><td>D3</td><td>Que los 30 operadores vean los cambios casi de inmediato</td><td>Rendimiento (latencia)</td><td>R4, R9</td><td>Alto</td><td>Medio</td><td>6</td></tr>
+    <tr><td>D4</td><td>Seguir operando cuando se cae una instancia</td><td>Disponibilidad</td><td>R11</td><td>Alto</td><td>Medio</td><td>6</td></tr>
+    <tr><td>D5</td><td>Procesar el año de mediciones en un tiempo razonable y con resultados exactos</td><td>Rendimiento analítico y exactitud</td><td>R7</td><td>Alto</td><td>Medio</td><td>6</td></tr>
+    <tr><td>D6</td><td>Servir a ciudadanos, empresas, CREG y SSPD con contratos estables y acceso controlado</td><td>Interoperabilidad y seguridad</td><td>R14, R3, R10</td><td>Medio</td><td>Medio</td><td>4</td></tr>
+    <tr><td>D7</td><td>Cambiar el catálogo de eventos o agregar consumidores sin rehacer el sistema</td><td>Modificabilidad</td><td>R1, R14</td><td>Medio</td><td>Bajo</td><td>2</td></tr>
+  </tbody>
+</table>
+<p>D1 y D2 mandan: definen la cola acotada en la ingesta, el acuse después de persistir, el outbox y la mensajería. D3 define el Observer sobre WebSocket. D4 la replicación detrás de un Proxy. D5 el reparto Master-Worker. D6 y D7 las fronteras REST y los contratos.</p>
+
+<h3>2.3 Escenarios de calidad (QAW, 6 partes)</h3>
+<p>Los escenarios son nuevos: los del Parcial 2 dependían de dos workers dibujados por separado. Las metas se fijaron antes de medir; la sección 5 dice cuáles se cumplieron.</p>
+
+<table class="qaw"><caption>QAW-1 · Escalabilidad y throughput ante ráfagas (D1)</caption><tbody>
+<tr><th>Source</th><td>720 medidores inteligentes y macromedidores simulados concurrentemente.</td></tr>
+<tr><th>Stimulus</th><td>El caudal sube de 500 a 8.000 datagramas por segundo y llega una ráfaga de 60.000.</td></tr>
+<tr><th>Artifact</th><td>Gateway AMI, clúster de ingesta (C1, C2, C3) y C4.</td></tr>
+<tr><th>Environment</th><td>Operación normal, todos los componentes arriba, mismo hardware para ambas arquitecturas.</td></tr>
+<tr><th>Response</th><td>El gateway reparte entre réplicas; si las colas se llenan se rechaza explícitamente y el emisor reintenta.</td></tr>
+<tr><th>Response Measure</th><td>A 1.000 datagramas/s, ≥ 99 % persistidos en ≤ 10 s desde el envío, y 0 mensajes confirmados que no estén en la base en cualquier nivel.</td></tr>
+</tbody></table>
+
+<table class="qaw"><caption>QAW-2 · Entrega garantizada de señales críticas (D2, D4)</caption><tbody>
+<tr><th>Source</th><td>Falla de un proceso: un worker de ingesta o el servidor de mensajería.</td></tr>
+<tr><th>Stimulus</th><td>El proceso se mata (SIGKILL) durante 15 s mientras entran 1.000 datagramas/s, incluidos Last Gasp y alarmas de manipulación.</td></tr>
+<tr><th>Artifact</th><td>Gateway, Worker AMI, outbox, RabbitMQ y consumidor del COD.</td></tr>
+<tr><th>Environment</th><td>Operación continua con al menos otra réplica de ingesta disponible.</td></tr>
+<tr><th>Response</th><td>El gateway saca la réplica de la rotación y reintenta en la otra; si cae RabbitMQ, los eventos esperan en el outbox y se publican al volver.</td></tr>
+<tr><th>Response Measure</th><td>Detección en ≤ 15 s, servicio restablecido en ≤ 60 s, 0 datagramas confirmados perdidos y 100 % de las notificaciones del outbox procesadas por el COD.</td></tr>
+</tbody></table>
+
+<table class="qaw"><caption>QAW-3 · Latencia de notificación a los operadores del COD (D3)</caption><tbody>
+<tr><th>Source</th><td>Un medidor que emite un evento crítico.</td></tr>
+<tr><th>Stimulus</th><td>El datagrama entra mientras el sistema recibe hasta 1.000 datagramas/s.</td></tr>
+<tr><th>Artifact</th><td>C4, publicador, RabbitMQ, consumidor, C7 y C14.</td></tr>
+<tr><th>Environment</th><td>30 operadores conectados, cada uno con sus zonas o circuitos asignados.</td></tr>
+<tr><th>Response</th><td>C7 actualiza el estado y avisa solo a los operadores que supervisan ese transformador.</td></tr>
+<tr><th>Response Measure</th><td>≥ 95 % de las notificaciones llegan a la pantalla en ≤ 2 s desde el envío del datagrama.</td></tr>
+</tbody></table>
+
+<table class="qaw"><caption>QAW-4 · Interoperabilidad y modificabilidad (D6, D7)</caption><tbody>
+<tr><th>Source</th><td>Un sistema externo (ciudadano, empresa, CREG o SSPD); y el equipo de desarrollo.</td></tr>
+<tr><th>Stimulus</th><td>20 clientes concurrentes piden indicadores e historiales; aparece un código de evento nuevo en los medidores.</td></tr>
+<tr><th>Artifact</th><td>C12, C13, C11 y el catálogo de eventos de C3.</td></tr>
+<tr><th>Environment</th><td>Operación normal con el año de resultados cargado.</td></tr>
+<tr><th>Response</th><td>Respuestas JSON versionadas por HTTPS, con autorización por rol y alcance; el código nuevo se agrega por configuración.</td></tr>
+<tr><th>Response Measure</th><td>p95 ≤ 1 s, 100 % de los accesos no autorizados rechazados, y 0 líneas de Java cambiadas para registrar un código de evento nuevo.</td></tr>
+</tbody></table>
+
+<table class="qaw"><caption>QAW-5 · Rendimiento y exactitud del análisis anual (D5)</caption><tbody>
+<tr><th>Source</th><td>Analista de pérdidas.</td></tr>
+<tr><th>Stimulus</th><td>Pide recalcular el año completo (756 millones de lecturas) y luego consulta balances mensuales.</td></tr>
+<tr><th>Artifact</th><td>C8, workers analíticos, C9 y C4 (IConsultaHistorica).</td></tr>
+<tr><th>Environment</th><td>Servidor del curso, compartido con otros usuarios, con el histórico en disco mecánico.</td></tr>
+<tr><th>Response</th><td>El histórico se reparte en particiones, se recuperan las que fallen y se calcula el balance por transformador y circuito.</td></tr>
+<tr><th>Response Measure</th><td>Año completo en ≤ 15 min, resultados idénticos a los de la línea base, y ≥ 95 % de las consultas de balance mensual en ≤ 30 s.</td></tr>
+</tbody></table>
+
+<h3>2.4 Trade-offs y tensiones entre drivers</h3>
+<p>Relación entre drivers: <b>+</b> una decisión que favorece a uno ayuda al otro; <b>−</b> compiten; en blanco, no se afectan de forma relevante.</p>
+<table class="compacta">
+  <thead><tr><th></th><th>D2 Fiabilidad</th><th>D3 Latencia COD</th><th>D4 Disponibilidad</th><th>D5 Analítica</th><th>D6 Interop.</th><th>D7 Modificab.</th></tr></thead>
+  <tbody>
+    <tr><th>D1 Throughput</th><td>− (confirmar tras persistir)</td><td>− (comparten base y CPU)</td><td>+ (réplicas)</td><td>− (comparten almacenamiento)</td><td></td><td>− (más saltos)</td></tr>
+    <tr><th>D2 Fiabilidad</th><td></td><td>− (outbox y mensajería suman pasos)</td><td>+ (reintentos y réplicas)</td><td></td><td></td><td></td></tr>
+    <tr><th>D3 Latencia COD</th><td></td><td></td><td>+ (resincronización)</td><td></td><td></td><td>+ (eventos desacoplados)</td></tr>
+    <tr><th>D4 Disponibilidad</th><td></td><td></td><td></td><td>+ (reasignación de particiones)</td><td>− (validar sesión depende del COD)</td><td></td></tr>
+    <tr><th>D6 Interop.</th><td></td><td></td><td></td><td></td><td></td><td>+ (contratos versionados)</td></tr>
+  </tbody>
+</table>
+<table>
+  <thead><tr><th>Tensión</th><th>Qué decidimos</th><th>Qué se paga</th></tr></thead>
+  <tbody>
+    <tr><td><b>Entrega garantizada vs. latencia de ingesta</b> (D2 ↔ D1)</td><td>El acuse sale solo después del COMMIT en C4; C4 agrupa escrituras en una transacción.</td><td>Cada datagrama espera a la base. A carga baja hay más saltos que en el monolito.</td></tr>
+    <tr><td><b>Desacoplamiento vs. sobrecarga de serialización</b> (D4, D7 ↔ D1)</td><td>Gateway, worker y almacenamiento son procesos separados con contratos Slice (binarios) y los lotes viajan juntos.</td><td>Más CPU y memoria total, y más cosas que desplegar y vigilar.</td></tr>
+    <tr><td><b>Contrapresión vs. aceptar todo</b> (D1 ↔ D2)</td><td>Colas acotadas: cuando se llenan se rechaza y el emisor reintenta.</td><td>En picos extremos sube la latencia y aparecen reintentos; a cambio ningún proceso muere por memoria.</td></tr>
+    <tr><td><b>Al menos una vez vs. duplicados</b> (D2)</td><td>Reintentos libres, con escritura idempotente e Inbox.</td><td>Una tabla de identificadores que crece y hay que depurar; no es «exactamente una vez».</td></tr>
+    <tr><td><b>Latencia de pantalla vs. simplicidad</b> (D3)</td><td>Push por WebSocket a partir de eventos confirmados, en vez de sondeo.</td><td>Un servidor de mensajería adicional y lógica de resincronización al reconectar.</td></tr>
+    <tr><td><b>Consistencia vs. disponibilidad del almacenamiento</b> (D2 ↔ D4)</td><td>Un solo C4 escritor sobre PostgreSQL: lectura, evento y outbox son atómicos. Réplica en streaming asíncrona.</td><td>C4 y el primario son punto único de falla; la promoción de la réplica es manual.</td></tr>
+    <tr><td><b>Paralelismo vs. un solo disco</b> (D5)</td><td>Master-Worker con particiones de 256 MB.</td><td>Si el límite es el disco, agregar workers casi no acelera y consume más CPU y memoria.</td></tr>
+    <tr><td><b>Interoperabilidad vs. seguridad y acoplamiento</b> (D6)</td><td>API REST versionada que valida cada sesión contra C11 por HTTPS.</td><td>Un salto más por petición y dependencia de que el COD esté disponible.</td></tr>
+  </tbody>
+</table>

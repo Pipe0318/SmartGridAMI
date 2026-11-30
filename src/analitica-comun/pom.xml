@@ -4,45 +4,24 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <groupId>edu.icesi.smartgrid.ami</groupId>
+    <parent>
+        <groupId>edu.icesi.smartgrid.ami</groupId>
+        <artifactId>smartgrid-ami</artifactId>
+        <version>1.0.0</version>
+        <relativePath>../../pom.xml</relativePath>
+    </parent>
     <artifactId>analitica-comun</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
-    <name>Smart Grid AMI - Analítica común Persona 2</name>
-    <description>Biblioteca Java común para normalización energética mensual, balances R7 por transformador y circuito y clasificación con calidad, cobertura y procedencia verificables.</description>
-
-    <properties>
-        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <maven.compiler.release>21</maven.compiler.release>
-        <junit.version>5.12.2</junit.version>
-    </properties>
+    <name>Smart Grid AMI - Analitica R7 compartida</name>
+    <description>Agregacion del historico anual, balances R7 por transformador y circuito y clasificacion. La usan el monolito y la distribuida para que ambos calculen exactamente lo mismo.</description>
 
     <dependencies>
-        <dependency>
-            <groupId>org.junit.jupiter</groupId>
-            <artifactId>junit-jupiter</artifactId>
-            <version>${junit.version}</version>
-            <scope>test</scope>
-        </dependency>
+        <dependency><groupId>edu.icesi.smartgrid.ami</groupId><artifactId>comun</artifactId></dependency>
+        <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><scope>test</scope></dependency>
     </dependencies>
 
     <build>
         <plugins>
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-compiler-plugin</artifactId>
-                <version>3.14.1</version>
-                <configuration>
-                    <release>${maven.compiler.release}</release>
-                </configuration>
-            </plugin>
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-surefire-plugin</artifactId>
-                <version>3.5.5</version>
-                <configuration>
-                    <useModulePath>false</useModulePath>
-                </configuration>
-            </plugin>
+            <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-surefire-plugin</artifactId></plugin>
         </plugins>
     </build>
 </project>

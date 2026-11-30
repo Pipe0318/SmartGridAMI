@@ -1,0 +1,152 @@
+{
+ "destino": "tcp -h monolito -p 10100",
+ "dispositivos": 720,
+ "corrida": "carga-2000-r3-monolito",
+ "inicioEpochMs": 1796005058962,
+ "configuracion": {
+  "corrida": "carga-2000-r3-monolito",
+  "segundos": 20,
+  "mensajes": 0,
+  "tasaPorSegundo": 2000,
+  "enVuelo": 4000,
+  "fraccionCriticos": 0.01,
+  "reintentos": 5,
+  "esperaReintentoMs": 200
+ },
+ "generados": 19264,
+ "persistidos": 19264,
+ "duplicados": 0,
+ "rechazados": 0,
+ "perdidos": 0,
+ "sinRespuesta": 0,
+ "reintentos": 0,
+ "criticosEnviados": 183,
+ "criticosConfirmados": 183,
+ "segundos": 24.55,
+ "segundosGenerando": 20.001,
+ "throughputConfirmado": 784.7,
+ "tasaExitoPct": 100.0,
+ "latencia": {
+  "muestras": 19264,
+  "mediaMs": 4159.12,
+  "p50Ms": 3902.06,
+  "p95Ms": 7785.74,
+  "p99Ms": 8252.84,
+  "maxMs": 8286.18
+ },
+ "fraccionBajo10s": 1.0,
+ "errores": {},
+ "confirmadosPorSegundo": [
+  [
+   0,
+   823
+  ],
+  [
+   1,
+   674
+  ],
+  [
+   2,
+   565
+  ],
+  [
+   3,
+   735
+  ],
+  [
+   4,
+   1148
+  ],
+  [
+   5,
+   899
+  ],
+  [
+   6,
+   1022
+  ],
+  [
+   7,
+   848
+  ],
+  [
+   8,
+   551
+  ],
+  [
+   9,
+   757
+  ],
+  [
+   10,
+   583
+  ],
+  [
+   11,
+   330
+  ],
+  [
+   12,
+   378
+  ],
+  [
+   13,
+   429
+  ],
+  [
+   14,
+   283
+  ],
+  [
+   15,
+   572
+  ],
+  [
+   16,
+   1021
+  ],
+  [
+   17,
+   1229
+  ],
+  [
+   18,
+   1162
+  ],
+  [
+   19,
+   1254
+  ],
+  [
+   20,
+   1274
+  ],
+  [
+   21,
+   902
+  ],
+  [
+   22,
+   737
+  ],
+  [
+   23,
+   934
+  ],
+  [
+   24,
+   154
+  ]
+ ],
+ "lecturasEnBase": 19264,
+ "confirmadosQueNoEstan": 0,
+ "recursos": {
+  "cpuMediaPct": 241.4,
+  "cpuPicoPct": 344.6,
+  "memoriaPicoMiB": 296,
+  "cpuOtrosContenedoresPct": 126.2,
+  "muestras": 11
+ },
+ "incidentes": [],
+ "fecha": "2026-11-29T21:18:07"
+}

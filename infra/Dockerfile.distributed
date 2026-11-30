@@ -1,8 +1,0 @@
-# Empaquetar antes con scripts/build.ps1. No descarga toolchain Slice al construir la imagen.
-FROM eclipse-temurin:21-jre
-WORKDIR /app
-COPY src/arquitectura-distribuida/target/arquitectura-distribuida-0.1.0-SNAPSHOT.jar app.jar
-COPY src/arquitectura-distribuida/target/lib/ lib/
-USER 10001:10001
-ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-cp", "app.jar:lib/*", "edu.icesi.smartgrid.ami.distributed.Main"]
-CMD ["broker"]

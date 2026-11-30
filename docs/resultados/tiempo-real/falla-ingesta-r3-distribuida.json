@@ -1,0 +1,259 @@
+{
+ "destino": "tcp -h gateway -p 10000",
+ "dispositivos": 720,
+ "corrida": "falla-ingesta-r3-distribuida",
+ "inicioEpochMs": 1796008907290,
+ "configuracion": {
+  "corrida": "falla-ingesta-r3-distribuida",
+  "segundos": 45,
+  "mensajes": 0,
+  "tasaPorSegundo": 1000,
+  "enVuelo": 4000,
+  "fraccionCriticos": 0.01,
+  "reintentos": 5,
+  "esperaReintentoMs": 200
+ },
+ "generados": 45002,
+ "persistidos": 44984,
+ "duplicados": 18,
+ "rechazados": 0,
+ "perdidos": 0,
+ "sinRespuesta": 0,
+ "reintentos": 0,
+ "criticosEnviados": 448,
+ "criticosConfirmados": 448,
+ "segundos": 45.086,
+ "segundosGenerando": 45.001,
+ "throughputConfirmado": 998.1,
+ "tasaExitoPct": 100.0,
+ "latencia": {
+  "muestras": 45002,
+  "mediaMs": 36.46,
+  "p50Ms": 20.62,
+  "p95Ms": 107.17,
+  "p99Ms": 286.25,
+  "maxMs": 572.08
+ },
+ "fraccionBajo10s": 1.0,
+ "errores": {},
+ "confirmadosPorSegundo": [
+  [
+   0,
+   959
+  ],
+  [
+   1,
+   1005
+  ],
+  [
+   2,
+   986
+  ],
+  [
+   3,
+   1025
+  ],
+  [
+   4,
+   1011
+  ],
+  [
+   5,
+   1003
+  ],
+  [
+   6,
+   997
+  ],
+  [
+   7,
+   985
+  ],
+  [
+   8,
+   1011
+  ],
+  [
+   9,
+   990
+  ],
+  [
+   10,
+   1016
+  ],
+  [
+   11,
+   961
+  ],
+  [
+   12,
+   1010
+  ],
+  [
+   13,
+   969
+  ],
+  [
+   14,
+   1053
+  ],
+  [
+   15,
+   1011
+  ],
+  [
+   16,
+   997
+  ],
+  [
+   17,
+   1003
+  ],
+  [
+   18,
+   962
+  ],
+  [
+   19,
+   1037
+  ],
+  [
+   20,
+   980
+  ],
+  [
+   21,
+   1022
+  ],
+  [
+   22,
+   990
+  ],
+  [
+   23,
+   947
+  ],
+  [
+   24,
+   1056
+  ],
+  [
+   25,
+   980
+  ],
+  [
+   26,
+   1020
+  ],
+  [
+   27,
+   1001
+  ],
+  [
+   28,
+   997
+  ],
+  [
+   29,
+   930
+  ],
+  [
+   30,
+   1076
+  ],
+  [
+   31,
+   929
+  ],
+  [
+   32,
+   1075
+  ],
+  [
+   33,
+   983
+  ],
+  [
+   34,
+   995
+  ],
+  [
+   35,
+   1018
+  ],
+  [
+   36,
+   977
+  ],
+  [
+   37,
+   1020
+  ],
+  [
+   38,
+   992
+  ],
+  [
+   39,
+   1009
+  ],
+  [
+   40,
+   1002
+  ],
+  [
+   41,
+   985
+  ],
+  [
+   42,
+   852
+  ],
+  [
+   43,
+   951
+  ],
+  [
+   44,
+   1150
+  ],
+  [
+   45,
+   74
+  ]
+ ],
+ "notificaciones": {
+  "outbox": 881,
+  "procesadasPorCod": 881,
+  "pendientesAlFinal": 0,
+  "segundosDrenaje": 2.5
+ },
+ "lecturasEnBase": 45002,
+ "confirmadosQueNoEstan": 0,
+ "recursos": {
+  "cpuMediaPct": 378.3,
+  "cpuPicoPct": 492.4,
+  "memoriaPicoMiB": 1243,
+  "cpuOtrosContenedoresPct": 65.3,
+  "muestras": 21
+ },
+ "incidentes": [
+  {
+   "accion": "kill",
+   "servicio": "worker-ami-1",
+   "hora": "2026-11-29T22:21:59.623",
+   "epochMs": 1796008919623
+  },
+  {
+   "accion": "start",
+   "servicio": "worker-ami-1",
+   "hora": "2026-11-29T22:22:17.810",
+   "epochMs": 1796008937810
+  }
+ ],
+ "fecha": "2026-11-29T22:22:38",
+ "registroGateway": [
+  "2026-11-30T03:22:00.621521942Z Gateway: tcp -h worker-ami-1 -p 10001 -t 60000 marcada como caida (ConnectionLostException)",
+  "2026-11-30T03:22:29.544933737Z Gateway: tcp -h worker-ami-1 -p 10001 -t 60000 disponible otra vez tras 28926 ms"
+ ]
+}

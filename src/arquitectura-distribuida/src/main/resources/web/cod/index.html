@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smart Grid AMI - COD</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="estilos.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script type="module" src="controlador.js"></script>
+</head>
+<body>
+  <section id="ingreso" class="ingreso">
+    <form id="form-ingreso" class="tarjeta">
+      <h1>Smart Grid AMI</h1>
+      <p>Centro de Operaci&oacute;n y Distribuci&oacute;n</p>
+      <label>Usuario <input name="usuario" autocomplete="username" required></label>
+      <label>Clave <input name="clave" type="password" autocomplete="current-password" required></label>
+      <button type="submit">Iniciar sesi&oacute;n</button>
+      <p id="error-ingreso" class="error" role="alert"></p>
+    </form>
+  </section>
+
+  <div id="app" hidden>
+    <header>
+      <strong>Smart Grid AMI &middot; COD</strong>
+      <nav>
+        <button data-vista="supervision" class="activa">Supervisi&oacute;n</button>
+        <button data-vista="balances" data-permiso="balances.ver">Balances</button>
+        <button data-vista="asignaciones" data-permiso="asignaciones.gestionar">Asignaciones</button>
+        <button data-vista="usuarios" data-permiso="usuarios.gestionar">Usuarios</button>
+      </nav>
+      <span id="conexion" class="chip">Sin conexi&oacute;n</span>
+      <span id="quien"></span>
+      <button id="salir">Cerrar sesi&oacute;n</button>
+    </header>
+    <p id="aviso" class="aviso" role="status" hidden></p>
+
+    <main id="vista-supervision" class="supervision">
+      <section class="panel">
+        <div id="contadores" class="contadores"></div>
+        <div id="mapa" class="mapa" aria-label="Mapa de la red"></div>
+        <div class="leyenda">
+          <span class="e NORMAL">Normal</span><span class="e ADVERTENCIA_SOBRECARGA">Sobrecarga / tensi&oacute;n</span>
+          <span class="e SOSPECHA_FRAUDE">Sospecha de fraude</span><span class="e CORTE_ENERGIA">Corte de energ&iacute;a</span>
+        </div>
+      </section>
+      <aside class="panel">
+        <h2>Circuitos asignados</h2>
+        <ul id="circuitos" class="lista"></ul>
+        <h2>Transformador</h2>
+        <div id="detalle">Selecciona un transformador en el mapa.</div>
+        <h2>Novedades en vivo</h2>
+        <ul id="novedades" class="lista novedades"></ul>
+      </aside>
+    </main>
+
+    <main id="vista-balances" class="panel" hidden>
+      <form id="form-balances" class="filtros">
+        <label>Mes <select name="mes"></select></label>
+        <label>Nivel <select name="nivel"><option value="transformador">Transformador</option><option value="circuito">Circuito</option></select></label>
+        <label>Clasificaci&oacute;n <select name="clasificacion">
+          <option value="">Todas</option><option value="CRITICAL">Cr&iacute;tico</option><option value="WATCH">En observaci&oacute;n</option>
+          <option value="NORMAL">Normal</option><option value="NOT_EVALUABLE">No evaluable</option></select></label>
+        <button type="submit">Consultar</button>
+        <button type="button" id="calcular" data-permiso="balances.calcular">Recalcular a&ntilde;o</button>
+        <span id="estado-calculo"></span>
+      </form>
+      <div class="tabla"><table id="tabla-balances"></table></div>
+    </main>
+
+    <main id="vista-asignaciones" class="panel" hidden>
+      <form id="form-asignacion" class="filtros">
+        <label>Operador <input name="operador" placeholder="op01" required></label>
+        <label>Tipo <select name="tipo"><option>CIRCUITO</option><option>ZONA</option></select></label>
+        <label>Valor <select name="valor"></select></label>
+        <button type="submit">Asignar</button>
+      </form>
+      <div class="tabla"><table id="tabla-asignaciones"></table></div>
+    </main>
+
+    <main id="vista-usuarios" class="panel" hidden>
+      <form id="form-usuario" class="filtros">
+        <label>Usuario <input name="usuario" required></label>
+        <label>Nombre <input name="nombre" required></label>
+        <label>Rol <select name="rol"></select></label>
+        <label>Alcance <input name="alcance" placeholder="medidores separados por ;"></label>
+        <label>Clave <input name="clave" type="password" minlength="8" autocomplete="new-password" required></label>
+        <button type="submit">Guardar</button>
+      </form>
+      <div class="tabla"><table id="tabla-usuarios"></table></div>
+      <h2>Roles y permisos</h2>
+      <div class="tabla"><table id="tabla-roles"></table></div>
+    </main>
+  </div>
+</body>
+</html>

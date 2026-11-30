@@ -1,0 +1,208 @@
+{
+ "destino": "tcp -h monolito -p 10100",
+ "dispositivos": 720,
+ "corrida": "notif-2000-r2-monolito",
+ "inicioEpochMs": 1796007219407,
+ "configuracion": {
+  "corrida": "notif-2000-r2-monolito",
+  "segundos": 30,
+  "mensajes": 0,
+  "tasaPorSegundo": 2000,
+  "enVuelo": 4000,
+  "fraccionCriticos": 0.01,
+  "reintentos": 5,
+  "esperaReintentoMs": 200
+ },
+ "generados": 35151,
+ "persistidos": 35151,
+ "duplicados": 0,
+ "rechazados": 0,
+ "perdidos": 0,
+ "sinRespuesta": 0,
+ "reintentos": 0,
+ "criticosEnviados": 348,
+ "criticosConfirmados": 348,
+ "segundos": 34.244,
+ "segundosGenerando": 30.002,
+ "throughputConfirmado": 1026.5,
+ "tasaExitoPct": 100.0,
+ "latencia": {
+  "muestras": 35151,
+  "mediaMs": 3448.53,
+  "p50Ms": 3521.94,
+  "p95Ms": 5099.52,
+  "p99Ms": 5210.51,
+  "maxMs": 5312.34
+ },
+ "fraccionBajo10s": 1.0,
+ "errores": {},
+ "confirmadosPorSegundo": [
+  [
+   0,
+   267
+  ],
+  [
+   1,
+   744
+  ],
+  [
+   2,
+   1108
+  ],
+  [
+   3,
+   1178
+  ],
+  [
+   4,
+   1444
+  ],
+  [
+   5,
+   762
+  ],
+  [
+   6,
+   1440
+  ],
+  [
+   7,
+   956
+  ],
+  [
+   8,
+   621
+  ],
+  [
+   9,
+   929
+  ],
+  [
+   10,
+   1547
+  ],
+  [
+   11,
+   1784
+  ],
+  [
+   12,
+   1633
+  ],
+  [
+   13,
+   1719
+  ],
+  [
+   14,
+   1398
+  ],
+  [
+   15,
+   1532
+  ],
+  [
+   16,
+   1121
+  ],
+  [
+   17,
+   892
+  ],
+  [
+   18,
+   782
+  ],
+  [
+   19,
+   405
+  ],
+  [
+   20,
+   1356
+  ],
+  [
+   21,
+   1263
+  ],
+  [
+   22,
+   1005
+  ],
+  [
+   23,
+   621
+  ],
+  [
+   24,
+   755
+  ],
+  [
+   25,
+   760
+  ],
+  [
+   26,
+   647
+  ],
+  [
+   27,
+   1068
+  ],
+  [
+   28,
+   1000
+  ],
+  [
+   29,
+   413
+  ],
+  [
+   30,
+   990
+  ],
+  [
+   31,
+   1015
+  ],
+  [
+   32,
+   1115
+  ],
+  [
+   33,
+   757
+  ],
+  [
+   34,
+   124
+  ]
+ ],
+ "operadores": {
+  "operadores": 30,
+  "modo": "sondeo cada 2000 ms",
+  "notificacionesRecibidas": 10440,
+  "alarmasDistintasVistas": 348,
+  "alarmasEnviadas": 348,
+  "latencia": {
+   "muestras": 10440,
+   "mediaMs": 4500.74,
+   "p50Ms": 4679.25,
+   "p95Ms": 6315.7,
+   "p99Ms": 6729.28,
+   "maxMs": 7198.3
+  },
+  "fraccionBajo2s": 0.017241379310344827
+ },
+ "lecturasEnBase": 35151,
+ "confirmadosQueNoEstan": 0,
+ "recursos": {
+  "cpuMediaPct": 278.5,
+  "cpuPicoPct": 450.2,
+  "memoriaPicoMiB": 312,
+  "cpuOtrosContenedoresPct": 66.8,
+  "muestras": 18
+ },
+ "incidentes": [],
+ "fecha": "2026-11-29T21:54:22"
+}

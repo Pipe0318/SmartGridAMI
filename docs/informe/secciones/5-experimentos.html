@@ -1,0 +1,131 @@
+<h2>5. Diseño experimental, resultados y conclusiones</h2>
+<h3>5.1 Entorno y protocolo</h3>
+<table>
+  <thead><tr><th></th><th>Tiempo real (equipo de pruebas)</th><th>Histórico anual (servidor del curso)</th></tr></thead>
+  <tbody>
+    <tr><th>Procesador</th><td>Intel Core i7-8565U, 4 núcleos / 8 hilos</td><td>Intel Xeon E3-1240 v6, 4 núcleos / 8 hilos</td></tr>
+    <tr><th>Memoria y disco</th><td>15,9 GB (Docker: 7,7 GiB) · SSD</td><td>31 GB · disco mecánico 7.200 rpm</td></tr>
+    <tr><th>Software</th><td>Windows 11, Docker 29.7.2, PostgreSQL 16, RabbitMQ 4, Java 21</td><td>Ubuntu 24.04, Temurin 21</td></tr>
+    <tr><th>Otras cargas</th><td>Otros contenedores encendidos (≈ {{otros_carga}} % de un hilo en carga; ≈ {{otros_resto}} % en notificación y fallas)</td><td>Servidor compartido; la carga a un minuto osciló entre 3 y 22</td></tr>
+  </tbody>
+</table>
+
+<table>
+  <thead><tr><th style="width:24%">Control</th><th>Cómo se garantizó</th></tr></thead>
+  <tbody>
+    <tr><td>Mismas condiciones</td><td>Mismo equipo, misma red de Docker, una sola arquitectura encendida a la vez.</td></tr>
+    <tr><td>Misma lógica</td><td>Ambas comparten decodificador R12, catálogo, SQL (<code>RepositorioAmi</code>), PostgreSQL 16, motor del histórico y fórmulas R7.</td></tr>
+    <tr><td>Mismo cliente</td><td>El simulador usa hasta 4.000 datagramas sin responder (2.000 en la ráfaga), 5 reintentos con espera exponencial desde 200 ms y 1 % de eventos críticos.</td></tr>
+    <tr><td>Mismo estado inicial</td><td>Tablas vaciadas y <code>CHECKPOINT</code> antes de cada corrida; 20 s de calentamiento por arquitectura.</td></tr>
+    <tr><td>Diferencias propias del diseño</td><td>La distribuida corre con réplica de base, RabbitMQ y dos workers, como dice el deployment; cada proceso Java con 384 MB de heap. El monolito: un proceso con 1 GB y 8 hilos de atención.</td></tr>
+    <tr><td>Repeticiones</td><td>3 por punto en tiempo real (media y rango). En el histórico: 3 con el subconjunto, 2 del año completo para el monolito y la distribuida por C4.</td></tr>
+  </tbody>
+</table>
+<p><b>Métricas.</b> <i>Throughput</i>: datagramas confirmados / duración total, incluido el vaciado. <i>Latencia</i>: desde el primer envío hasta el acuse persistido, reintentos incluidos. <i>Perdidos</i>: agotaron los reintentos. <i>Confirmados ausentes</i>: acusados que no están en la base (se cuenta con SQL). <i>Notificación</i>: desde el envío hasta que la alarma llega a la pantalla de un operador.</p>
+
+<h3>5.2 Ingesta en tiempo real</h3>
+{{tabla_carga}}
+<figure><img src="../resultados/graficas/carga-throughput.png" alt="Throughput contra carga ofrecida"><figcaption>Figura 3. Throughput frente a la carga ofrecida (escala log₂; barras = mínimo y máximo).</figcaption></figure>
+<figure><img src="../resultados/graficas/carga-latencia.png" alt="Latencia p95 contra carga"><figcaption>Figura 4. Latencia p95 hasta el acuse persistido.</figcaption></figure>
+{{tabla_recursos}}
+<h4>Análisis</h4>
+<ul>
+<li><b>Capacidad.</b> El monolito se estanca alrededor de los 1.000 datagramas/s sin importar cuánto se le ofrezca: cada mensaje paga su propia transacción. La distribuida sigue el ritmo ofrecido hasta 2.000/s y se satura entre 2.000 y 2.500/s; en la ráfaga de 60.000 confirmó {{max_distribuida}} msg/s contra {{max_monolito}} del monolito ({{veces_rafaga}} veces).</li>
+<li><b>De dónde sale la ventaja.</b> Sobre todo del <i>commit</i> por lotes en C4, posible porque la cola separa la llegada de la escritura. No es «magia de distribuir»: un monolito que escribiera por lotes también mejoraría, pero dejaría de ser la línea base síncrona que pide el enunciado.</li>
+<li><b>A carga baja el monolito responde antes.</b> A 500/s su p95 fue de {{p95_500_monolito}} ms contra {{p95_500_distribuida}} ms: la distribuida agrega saltos (gateway, worker, C4). Es el costo del desacople que anticipamos en los trade-offs. A 1.000/s la relación se invierte ({{p95_1000_distribuida}} ms contra {{p95_1000_monolito}} ms).</li>
+<li><b>Sin pérdidas.</b> En ningún nivel hubo datagramas perdidos ni confirmados que no estuvieran en la base, en las dos arquitecturas. Tampoco hubo rechazos por cola llena: el emisor deja máximo 4.000 mensajes en vuelo y las dos colas suman 10.000, así que el freno lo puso primero el propio emisor.</li>
+<li><b>Costo en recursos.</b> La distribuida usa {{mem_distribuida}} MiB contra {{mem_monolito}} MiB y {{cpu_distribuida}} % contra {{cpu_monolito}} % de CPU en promedio. Casi cinco veces la memoria es el precio de varios procesos Java, dos bases y un broker.</li>
+<li><b>Variabilidad.</b> Los rangos son anchos (sobre todo en el monolito) porque el equipo es un portátil con otros contenedores encendidos; por eso reportamos mínimo y máximo y no sacamos conclusiones de diferencias pequeñas.</li>
+</ul>
+
+<h3>5.3 Notificación a los 30 operadores (QAW-3)</h3>
+{{tabla_notificacion}}
+<figure><img src="../resultados/graficas/notificacion.png" alt="Latencia de notificación"><figcaption>Figura 5. Latencia de notificación: barras p95, marca negra p50.</figcaption></figure>
+<h4>Análisis</h4>
+<p>Con Observer sobre eventos confirmados, a 1.000/s el {{notif_1000_distribuida_bajo2}} % de las notificaciones llegó en 2 s o menos (p95 promedio {{notif_1000_distribuida_p95}} ms). La meta de QAW-3 era 95 %: se cumplió en {{notif_1000_distribuida_cumplen}} repeticiones y la peor quedó en {{notif_1000_distribuida_bajo2_min}} %, así que la damos por <b>cumplida parcialmente</b>. En esa corrida la ingesta no se degradó en la misma medida, así que la demora estuvo también en el tramo outbox → RabbitMQ → COD o en el propio equipo (que además corre el simulador y otras cargas); con los datos que tomamos no podemos separarlo. A 200/s se cumple siempre; a 2.000/s, fuera de la meta, el promedio fue {{notif_2000_distribuida_bajo2}} % por una corrida lenta.</p>
+<p>El monolito consulta cada 2 s: sin carga su mediana ya ronda un segundo, y a 1.000/s solo el {{notif_1000_monolito_bajo2}} % llega a tiempo (a 2.000/s, {{notif_2000_monolito_bajo2}} %), porque a la espera del sondeo se suma la ingesta saturada. Los operadores vieron todas las alarmas en las dos arquitecturas, pero el sondeo del monolito solo trae los últimos 50 eventos: con más alarmas por segundo se perderían en pantalla, cosa que con el Observer no pasa.</p>
+
+<h3>5.4 Inyección de fallas (QAW-2)</h3>
+<p>Con 1.000 datagramas/s durante 45 s, a los 15 s se mata un contenedor (SIGKILL) y 15 s después se vuelve a encender.</p>
+{{tabla_fallas}}
+<figure><img src="../resultados/graficas/fallas.png" alt="Confirmaciones por segundo durante las fallas"><figcaption>Figura 6. Datagramas confirmados por segundo (primera repetición). La franja gris es el tiempo con el componente caído.</figcaption></figure>
+<h4>Análisis</h4>
+<ul>
+<li><b>Cae un worker.</b> El gateway lo detecta al perder la conexión ({{deteccion_s}} s después de matarlo) y manda todo a la otra réplica: no hubo ni un segundo sin confirmaciones ni datagramas perdidos. En el monolito la misma falla deja entre {{mono_hueco_min}} y {{mono_hueco_max}} s sin confirmar nada; no perdió mensajes ya emitidos gracias a los reintentos, pero el emisor, trabado esperando, solo alcanzó a enviar entre el {{mono_emitido_min}} % y el {{mono_emitido_max}} % de los 45.000 datagramas previstos. En la red real esas lecturas se quedarían en el medidor o se perderían.</li>
+<li><b>Cae RabbitMQ.</b> La ingesta ni se entera. Los eventos esperan en el outbox y al volver RabbitMQ se publican: el COD procesó exactamente los mismos que había en el outbox ({{falla-broker_notif}}).</li>
+<li><b>Cae C4.</b> Es el punto débil: hasta {{c4_hueco_max}} s sin confirmaciones, porque hay una sola instancia. No se perdió nada ({{c4_perdidos}} perdidos): los workers retienen el lote y reintentan, y la cola frena al emisor. Algunos envíos vencieron en el cliente y se repitieron; C4 los reconoció como duplicados (entre {{c4_dup_min}} y {{c4_dup_max}} por corrida), que es la idempotencia funcionando.</li>
+<li><b>Lo que corregimos en el camino.</b> En una primera ronda el worker devolvía error apenas C4 fallaba y se perdieron entre 104 y 3.972 datagramas por corrida (con una caída que además duró unos 45 s por un error del guion), y el gateway marcaba réplicas como caídas bajo carga porque su ping hacía fila detrás de los datos. Se corrigieron las tres cosas y se repitió la campaña; el registro de esa ronda está en <code>docs/resultados/tiempo-real/ronda-anterior-fallas.log</code>.</li>
+</ul>
+
+<h3>5.5 Interoperabilidad y modificabilidad (QAW-4)</h3>
+<p>20 clientes concurrentes contra la API externa por HTTPS, con el año de resultados cargado.</p>
+{{tabla_api}}
+{{tabla_acceso}}
+<h4>Análisis</h4>
+<p>Con 20 clientes concurrentes el p95 de la API externa fue como máximo {{api_p95_max}} ms (meta 1 s) y todas las peticiones respondieron bien; el control de acceso se comportó como se esperaba en {{acceso_ok}} casos. Sobre modificabilidad: un código de evento nuevo se registra con un archivo de propiedades (<code>AMI_CATALOGO_EVENTOS</code>) sin tocar Java, y hay una prueba que lo verifica (<code>unCodigoNuevoSeAgregaSinTocarElCodigo</code>); un consumidor nuevo de los cambios de estado solo necesita enlazar su cola al exchange <code>ami.estado</code>, sin cambiar C4 (esto último es propiedad del diseño, no lo medimos).</p>
+
+<h3>5.6 Análisis histórico del año (QAW-5)</h3>
+<p>El archivo de telemetría tiene {{filas}} lecturas ({{bytes_gb}} GB; una cada 30 s por cada uno de los 720 dispositivos). Se procesó en el servidor, sin copiarlo.</p>
+
+<h4>a) Efecto del paralelismo cuando el disco no es el límite (4 GiB en caché)</h4>
+{{tabla_subconjunto}}
+<figure><img src="../resultados/graficas/anual-escalado.png" alt="Escalado con workers"><figcaption>Figura 7. Tiempo según el número de workers analíticos.</figcaption></figure>
+<p>Con los datos en memoria el trabajo es de CPU y repartirlo sirve: 2 workers pasan por debajo del monolito y 4 workers lo aceleran {{sub_remoto_4_x}} veces leyendo a través de C4 y {{sub_local_4_x}} veces leyendo el disco directamente. Con <b>un solo worker la distribuida es más lenta</b> ({{sub_remoto_1}} s contra {{sub_mono}} s): es el costo de mover los bloques por la red y serializar resultados. Con 8 workers no mejora nada frente a 4 porque la máquina tiene 4 núcleos físicos, y en cambio sube el consumo de CPU y memoria. La primera corrida del monolito ({{sub_mono_frio}} s) leyó del disco y se excluyó de la mediana.</p>
+
+<h4>b) Año completo (47 GB desde disco)</h4>
+{{tabla_completo}}
+<figure><img src="../resultados/graficas/anual-completo.png" alt="Tiempo del año completo"><figcaption>Figura 8. Año completo: media y corridas individuales.</figcaption></figure>
+<p>La distribuida con 4 workers bajó el tiempo de {{full_mono}} s a {{full_dist}} s en promedio ({{full_mejora_pct}} % menos, {{full_x}} veces), muy lejos de las más de 2 veces del subconjunto en caché. La razón es que aquí manda el disco: el monolito solo usó {{full_cpu_mono}} s de CPU en todo el recorrido, es decir, pasó buena parte del tiempo esperando lectura, y agregar workers no hace que un disco mecánico entregue datos más rápido. A cambio, la distribuida gastó más CPU ({{full_cpu_dist}} s) y casi cinco veces más memoria ({{full_mem_dist}} MB contra {{full_mem_mono}} MB). La dispersión entre corridas iguales es grande porque el servidor es compartido, así que la cifra de mejora hay que leerla como aproximada. Para que la analítica escale de verdad habría que particionar el histórico en varios discos o nodos.</p>
+<p>Todas las corridas del año produjeron la misma huella SHA-256 de los balances (comprobación automática: {{huellas_iguales}}): monolito y distribuida calculan lo mismo, byte por byte.</p>
+
+<h4>c) Falla de un worker durante el cálculo</h4>
+<p>Con 4 workers sobre el subconjunto, se mató uno a los 8 s. C8 venció su plazo (30 s en esta prueba), reasignó {{falla_anual_reasignadas}} partición y la corrida terminó en {{falla_anual_s}} s y la huella del resultado se comparó con la de las otras corridas del subconjunto (coincide: {{falla_anual_huella_igual}}). El tiempo de recuperación lo domina el plazo: bajarlo acelera la recuperación, pero arriesga reasignar particiones que solo van lentas.</p>
+
+<h3>5.7 Resultados del balance energético anual</h3>
+<p>Energía inyectada medida por los macromedidores en el año: <b>{{energia_anual}} kWh</b>; pérdidas: <b>{{perdida_anual}} kWh ({{perdida_anual_pct}} %)</b>. Lecturas inválidas encontradas: {{invalidas}}. Eventos distintos de NORMAL: {{eventos_dataset}}. Clasificación de los 960 balances transformador-mes: {{clasificaciones}}.</p>
+
+<h4>Validación contra la referencia del curso</h4>
+<p>Se compararon {{ref_comparadas}} filas de <code>balance_mensual_referencia.csv</code>: la clasificación (alto riesgo o normal) coincide en {{ref_coinciden}}; de {{ref_riesgo}} casos de alto riesgo se detectaron {{ref_detectado}}, con {{ref_fp}} falsos positivos. El error relativo máximo es {{ref_err_macro}} % en la energía de macromedidor y {{ref_err_med}} % en la de medidores; la diferencia máxima en el porcentaje de pérdidas es {{ref_dif_pct}} puntos.</p>
+
+<h4>Transformadores críticos</h4>
+<p>Un transformador es crítico cuando pierde 10 % o más durante dos meses seguidos. Los normales se mueven entre {{normal_min}} % y {{normal_max}} %, así que el umbral queda lejos de las pérdidas técnicas.</p>
+{{tabla_criticos}}
+<figure><img src="../resultados/graficas/balance-criticos.png" alt="Pérdidas mensuales de transformadores críticos"><figcaption>Figura 9. Porcentaje de pérdidas por mes de los {{n_criticos}} transformadores críticos.</figcaption></figure>
+<p>En los {{n_criticos}} casos el salto de pérdidas empieza el mismo mes en que una cuadrilla reportó la intervención, lo que respalda que se trata de hurto o manipulación y no de ruido de medición. Además, en ese mismo mes (y solo en ese) los medidores de cada uno de esos transformadores emitieron 9 alarmas <code>TAMPER_ALARM</code>, las 45 que hay en todo el año. El balance por sí solo señala dónde revisar; no prueba quién ni cómo.</p>
+
+<h4>Balance por circuito</h4>
+{{tabla_circuitos}}
+<p>Circuitos críticos con el mismo umbral: {{circuitos_criticos}}. El mayor porcentaje mensual de un circuito es {{circuito_max}} %: las fugas de un transformador se diluyen entre los 20 del circuito, así que para encontrar hurtos hay que mirar el nivel de transformador. El detalle completo de los 960 registros está en <code>docs/resultados/anual/</code>.</p>
+
+<h3>5.8 Cumplimiento de los escenarios de calidad</h3>
+<table>
+<thead><tr><th>Escenario</th><th>Meta</th><th>Distribuida</th><th>Monolito</th></tr></thead>
+<tbody>
+<tr><td>QAW-1 Throughput</td><td>A 1.000/s, ≥ 99 % en ≤ 10 s y 0 confirmados ausentes</td><td><span class="cumple">Cumple</span>: {{qaw1_distribuida_bajo10}} % en ≤ 10 s, {{thr_1000_distribuida}} msg/s, 0 ausentes</td><td><span class="parcial">Parcial</span>: {{qaw1_monolito_bajo10}} % en ≤ 10 s pero {{thr_1000_monolito}} msg/s en promedio; no pasa de ~1.000/s</td></tr>
+<tr><td>QAW-2 Fiabilidad</td><td>Detección ≤ 15 s, restablecer ≤ 60 s, 0 confirmados perdidos, 100 % de eventos del outbox</td><td><span class="cumple">Cumple</span>: detección en ≤ {{deteccion_max}} s, peor interrupción {{c4_hueco_max}} s (C4), 0 perdidos</td><td><span class="nocumple">No cumple continuidad</span>: sin servicio mientras dura la caída</td></tr>
+<tr><td>QAW-3 Notificación</td><td>≥ 95 % en ≤ 2 s hasta 1.000/s</td><td><span class="parcial">Parcial</span>: {{notif_1000_distribuida_bajo2}} % a 1.000/s ({{notif_1000_distribuida_cumplen}} corridas)</td><td><span class="nocumple">No cumple</span>: {{notif_1000_monolito_bajo2}} % a 1.000/s</td></tr>
+<tr><td>QAW-4 Interoperabilidad</td><td>p95 ≤ 1 s, accesos indebidos rechazados, código nuevo sin Java</td><td><span class="cumple">Cumple</span>: p95 ≤ {{api_p95_max}} ms, {{acceso_ok}}</td><td>No expone API externa</td></tr>
+<tr><td>QAW-5 Analítica</td><td>Año en ≤ 15 min, resultados idénticos, consultas en ≤ 30 s</td><td><span class="cumple">Cumple</span>: {{full_dist}} s, huellas iguales, p95 de consulta {{api_balance_p95}} ms</td><td><span class="cumple">Cumple</span> el tiempo: {{full_mono}} s</td></tr>
+</tbody>
+</table>
+
+<h3>5.9 Análisis crítico y conclusiones</h3>
+<ol>
+<li><b>Los patrones sí movieron los atributos que priorizamos.</b> La cola acotada con escritura por lotes multiplicó por {{veces_rafaga}} la capacidad, el Observer bajó la latencia hacia el operador de segundos a décimas, y el Proxy con réplicas hizo invisible la caída de un worker. Outbox, confirmaciones e Inbox dieron cero pérdidas en todas las fallas probadas.</li>
+<li><b>Nada de eso fue gratis.</b> Casi cinco veces más memoria, más CPU, peor latencia a carga baja y bastante más que operar. Para el piloto (720 dispositivos cada 30 s son apenas 24 datagramas/s) <b>el monolito alcanzaría de sobra</b>. La arquitectura distribuida se justifica por la escala de ciudad y por la disponibilidad, no por el piloto.</li>
+<li><b>Lo que todavía no demostramos.</b> Con 800.000 a 2.000.000 de medidores reportando cada 30 s habría que sostener entre 27.000 y 67.000 datagramas/s; este despliegue en un solo equipo llega a unos 2.500. El diseño permite agregar workers, pero el siguiente cuello es el almacenamiento (un solo C4 y un solo primario), que habría que particionar. No lo medimos, así que no lo afirmamos.</li>
+<li><b>C4 es el punto único de falla.</b> El siguiente paso sería correr dos instancias de C4 y automatizar la promoción de la réplica.</li>
+<li><b>En la analítica el límite es el disco.</b> {{full_mejora_pct}} % de mejora con el año completo frente a más del doble con datos en memoria: antes de agregar workers hay que repartir el histórico entre discos o nodos.</li>
+<li><b>Los resultados son confiables.</b> Las dos implementaciones dan la misma huella, coinciden con la referencia del curso en {{ref_coinciden}} de {{ref_comparadas}} balances y los {{n_criticos}} transformadores críticos concuerdan con los reportes de cuadrilla.</li>
+</ol>
+
+<h3>5.10 Amenazas a la validez</h3>
+<ul>
+<li>Todos los nodos corren en un mismo equipo: la red entre ellos es mucho mejor que una real y compiten por CPU y disco.</li>
+<li>El equipo de pruebas tenía otros contenedores encendidos (≈ {{otros_carga}} % de un hilo durante las pruebas de carga y ≈ {{otros_resto}} % en notificación y fallas; un fallo de Docker obligó a repetir estas dos). El servidor del curso es compartido.</li>
+<li>El generador limita los mensajes en vuelo, así que con el sistema saturado ofrece menos de lo pedido; por eso comparamos throughput confirmado y no solo latencia.</li>
+<li>Tres repeticiones por punto (dos en el año completo) no alcanzan para intervalos de confianza; damos medias y rangos.</li>
+<li>La telemetría en tiempo real es simulada. El histórico del curso no trae eventos de corte, así que los indicadores de continuidad salen en 100 %.</li>
+<li>La primera medición de la API daba 2 s por petición porque el cliente en Windows intentaba IPv6 antes que IPv4; se corrigió el cliente y se repitió.</li>
+<li>El tráfico interno (Ice, AMQP y PostgreSQL) no va cifrado; en un despliegue real habría que activar TLS en los tres.</li>
+</ul>

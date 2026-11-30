@@ -1,0 +1,75 @@
+<h2>4. Vistas arquitectónicas UML 2.5</h2>
+<p>Las fuentes editables están en <code>model/</code> y las exportaciones en <code>docs/diagramas/</code>.</p>
+
+<h3>4.1 Diagrama de Casos de Uso Contextual (corregido)</h3>
+<figure class="cuc"><img src="../diagramas/CUC.png" alt="Diagrama de casos de uso contextual"><figcaption>Figura 1. CUC corregido.</figcaption></figure>
+
+<section class="horizontal">
+<h3>4.2 Diagrama de Despliegue refinado con los patrones</h3>
+<figure class="despliegue"><img src="../diagramas/Deployment.jpg" alt="Diagrama de despliegue"><figcaption>Figura 2. Deployment con los patrones integrados (alta resolución en <code>docs/diagramas/Deployment.pdf</code>).</figcaption></figure>
+</section>
+
+<h3>4.3 Del diagrama al código</h3>
+<table>
+  <thead><tr><th>Nodo / entorno del diagrama</th><th>Servicio en <code>infra/compose.yaml</code></th><th>Contenido</th><th>Flynn</th></tr></thead>
+  <tbody>
+    <tr><td>Red de Smart Meters, Macromedidores</td><td><code>simulador</code></td><td>720 dispositivos simulados, cada uno con su secuencia</td><td>SISD por dispositivo</td></tr>
+    <tr><td>Terminal de cuadrilla</td><td>navegador (<code>/campo/</code>)</td><td>C15</td><td>SISD</td></tr>
+    <tr><td>Gateway de comunicación AMI</td><td><code>gateway</code></td><td>Servicio Gateway AMI</td><td>MIMD (peticiones concurrentes)</td></tr>
+    <tr><td>Clúster de ingesta · Worker AMI</td><td><code>worker-ami-1</code>, <code>worker-ami-2</code></td><td>C1, C2, C3, cola e hilos</td><td>MIMD</td></tr>
+    <tr><td>Clúster de almacenamiento</td><td><code>almacenamiento</code>, <code>postgres</code>, <code>postgres-replica</code></td><td>C4, publicador; esquemas <code>ts</code> (Time-Series DB), <code>ev</code> (Event Store) y <code>rel</code> (Base relacional)</td><td>MIMD</td></tr>
+    <tr><td>Servidor de mensajería</td><td><code>rabbitmq</code></td><td>Exchange, cola y DLQ</td><td>—</td></tr>
+    <tr><td>Servidor de aplicaciones COD</td><td><code>cod</code></td><td>C5, C6, C7, C10, C11, consumidor</td><td>MIMD</td></tr>
+    <tr><td>Clúster analítico · Workers analíticos</td><td><code>analitica</code>, <code>worker-analitico</code> (×N)</td><td>C8, C9 y workers</td><td>MIMD con paralelismo de datos (mismo programa sobre particiones distintas, SPMD)</td></tr>
+    <tr><td>Servidor de APIs externas</td><td><code>api-externa</code></td><td>C12, C13</td><td>MIMD</td></tr>
+    <tr><td>Estación operador COD</td><td>navegador</td><td>C14 (Modelo, Vista, Controlador)</td><td>SISD</td></tr>
+  </tbody>
+</table>
+<p>En los enlaces del diagrama, <b>HTTPS/REST</b> y <b>WSS</b> pasan por el servicio <code>https</code> (Caddy), que termina TLS; <b>AMQP</b> va a RabbitMQ; y <b>TCP/IP</b> entre ingesta, almacenamiento, analítica y COD es Ice o el protocolo de PostgreSQL. La lista completa de interfaces, con quién provee y quién consume cada una, está en <code>src/arquitectura-distribuida/README.md</code>.</p>
+
+<h3>4.4 Realización física del despliegue</h3>
+<p>El diagrama muestra los nodos lógicos. Esta es la forma concreta en que se ejecutan con Docker Compose (<code>infra/compose.yaml</code>), incluidos los elementos que no se dibujan como nodo aparte.</p>
+<table>
+  <thead><tr><th style="width:19%">Servicio</th><th style="width:25%">Qué realiza del diagrama</th><th>Decisión de despliegue y relación con los demás</th></tr></thead>
+  <tbody>
+    <tr><td><code>https</code> (Caddy)</td><td>Terminación de los enlaces <b>HTTPS/REST</b> y <b>WSS</b></td><td>Único punto con TLS (puerto 8443, autoridad interna). Envía <code>/campo</code> y <code>/api/campo</code> por turnos a <code>worker-ami-1</code> y <code>worker-ami-2</code> revisando su salud; <code>/ws</code> a <code>cod:8081</code>; <code>/api/analitica</code> a <code>analitica:8090</code>; <code>/api/externa</code> a <code>api-externa:8095</code>; lo demás a <code>cod:8080</code>. Las llamadas de la analítica y de las APIs hacia el COD también pasan por él y verifican su certificado.</td></tr>
+    <tr><td><code>postgres</code></td><td>Artefactos Time-Series DB, Event Store y Base relacional</td><td>Instancia principal: recibe todas las escrituras y lecturas. Cada artefacto es un esquema (<code>ts</code>, <code>ev</code>, <code>rel</code>).</td></tr>
+    <tr><td><code>postgres-replica</code></td><td>«Replicación de datos» del clúster de almacenamiento</td><td>Copia por <i>streaming replication</i> asíncrona desde <code>postgres</code> (se crea con <code>pg_basebackup</code> y usa el slot <code>replica_1</code>). Queda en espera: la aplicación no lee de ella y la promoción a principal es manual.</td></tr>
+    <tr><td><code>analitica</code></td><td>Workers analíticos: C8 y C9</td><td>C8 actúa como coordinador (<i>master</i>): parte el histórico, entrega particiones y une los resultados. C9 los publica.</td></tr>
+    <tr><td><code>worker-analitico</code> × N</td><td>Workers analíticos que ejecutan las particiones de C8</td><td>N se fija con <code>AMI_WORKERS_ANALITICOS</code> (2 por defecto; en los experimentos de 1 a 8). Cada uno pide trabajo a C8 (<code>ICoordinadorAnalitico</code>, Ice) y lee su rango a través de C4 (<code>IConsultaHistorica</code>). Si uno cae, su partición vence y la toma otro.</td></tr>
+    <tr><td><code>worker-ami-1</code>, <code>worker-ami-2</code></td><td>Las dos réplicas de «Worker AMI»</td><td>Contenedores idénticos y sin estado persistente, detrás del gateway.</td></tr>
+    <tr><td><code>inicializar</code>, <code>simulador</code></td><td>No son nodos del sistema</td><td>El primero crea el esquema y carga topología, usuarios y resultados, y termina. El segundo representa medidores y macromedidores en las pruebas.</td></tr>
+  </tbody>
+</table>
+<p>Para las pruebas todo corre en un solo equipo: cada contenedor representa un nodo, se comunican por la red de Docker y los puertos se publican únicamente en la máquina local.</p>
+
+<h3>4.5 Flujos principales en ejecución</h3>
+<ol>
+  <li><b>Telemetría:</b> medidor → gateway → C1 (cola) → hilo: C2 extrae, C3 clasifica → C4 (lectura, evento, estado y outbox en una transacción) → acuse.</li>
+  <li><b>Alarma al operador:</b> publicador → <code>ami.estado</code> → <code>cod.actualizaciones</code> → consumidor (Inbox) → C7 → WebSocket → Modelo → Vista.</li>
+  <li><b>Reporte de campo:</b> C15 → inicia sesión (C11) → HTTPS → C1 → C3 (menú parametrizado) → C4.</li>
+  <li><b>Balance anual:</b> analista → C9 → C8 particiona (IConsultaHistorica) → workers → C8 une y calcula con la topología de C6 → C9 publica.</li>
+  <li><b>Consulta externa:</b> cliente → C12 → valida sesión en C11 → C13 → C4.</li>
+</ol>
+
+<h3>4.6 Trazabilidad de requerimientos</h3>
+<table>
+  <thead><tr><th style="width:8%">Req.</th><th style="width:33%">Qué pide (resumen)</th><th>Cómo queda resuelto</th><th style="width:22%">Evidencia</th></tr></thead>
+  <tbody>
+    <tr><td>R1</td><td>Categorizar y priorizar eventos; reportes de cuadrilla parametrizados</td><td>C3 con catálogo configurable; C15 con menú</td><td>Pruebas del catálogo; reportes simulados</td></tr>
+    <tr><td>R2</td><td>Terminal de campo robusta</td><td>Restricción de hardware; la app usa botones grandes, alto contraste y guarda reportes sin señal</td><td>C15</td></tr>
+    <tr><td>R3</td><td>Roles, usuarios y permisos</td><td>C10</td><td>Pantalla de usuarios; respuestas 403</td></tr>
+    <tr><td>R4</td><td>Estado de la red en mapa georreferenciado en tiempo real</td><td>C7 + C14 (mapa de Cali)</td><td>QAW-3</td></tr>
+    <tr><td>R5</td><td>Diseño en UML 2.5</td><td>Modelos de Visual Paradigm</td><td><code>model/</code></td></tr>
+    <tr><td>R6</td><td>Recibir, procesar y persistir grandes volúmenes</td><td>Gateway, C1–C4</td><td>QAW-1</td></tr>
+    <tr><td>R7</td><td>Balance y pérdidas por mes, transformador y circuito</td><td>C8, C9</td><td>960/960 contra la referencia</td></tr>
+    <tr><td>R8</td><td>Asignar zonas y circuitos a operadores</td><td>C5</td><td>Pantalla de asignaciones</td></tr>
+    <tr><td>R9</td><td>30 operadores ven lo asignado en tiempo real</td><td>C5, C6, C7 (alcance por operador)</td><td>30 operadores simulados</td></tr>
+    <tr><td>R10</td><td>Inicio y cierre de sesión seguros</td><td>C11 (PBKDF2, token firmado, bloqueo por intentos)</td><td>Pruebas de token y de acceso</td></tr>
+    <tr><td>R11</td><td>Crecimiento y disponibilidad</td><td>Réplicas, gateway, reintentos, réplica de datos</td><td>QAW-2; límite: C4 único</td></tr>
+    <tr><td>R12</td><td>Extraer los siete campos del datagrama</td><td>C2</td><td>Pruebas del decodificador</td></tr>
+    <tr><td>R13</td><td>Escalamiento horizontal</td><td>Se agregan Workers AMI (lista del gateway) y workers analíticos (<code>replicas</code>)</td><td>Escalado analítico medido; ingesta con 2 réplicas</td></tr>
+    <tr><td>R14</td><td>APIs de calidad, continuidad y consumo</td><td>C12, C13</td><td>QAW-4</td></tr>
+    <tr><td>R15</td><td>Diagramas de estados antes del diseño</td><td>Restricción de proceso; esta entrega no incluye diagramas de estados nuevos</td><td>—</td></tr>
+  </tbody>
+</table>
