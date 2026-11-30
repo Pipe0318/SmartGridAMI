@@ -1,0 +1,8 @@
+# Solo si se selecciona una implementacion externa de HistoricalSource.
+services:
+  broker:
+    volumes:
+      - ${AMI_PROVIDER_JAR:?Falta JAR del proveedor externo}:/app/lib/historical-provider.jar:ro
+  annual-worker:
+    volumes:
+      - ${AMI_PROVIDER_JAR:?Falta JAR del proveedor externo}:/app/lib/historical-provider.jar:ro

@@ -8,7 +8,7 @@
     <artifactId>simulador-ami</artifactId>
     <version>0.1.0-SNAPSHOT</version>
     <name>Smart Grid AMI - Simulador Persona 2</name>
-    <description>Esqueleto local del simulador AMI de Persona 2.</description>
+    <description>Dominio topológico y generación determinista de telemetría AMI de Persona 2.</description>
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -62,14 +62,15 @@
                 <artifactId>maven-antrun-plugin</artifactId>
                 <version>3.1.0</version>
                 <executions>
-                    <execution>
-                        <id>prepare-generated-slice-directory</id>
-                        <phase>generate-test-sources</phase>
+            <execution>
+                <id>prepare-generated-slice-directories</id>
+                <phase>generate-sources</phase>
                         <goals>
                             <goal>run</goal>
                         </goals>
                         <configuration>
                             <target>
+                        <mkdir dir="${project.build.directory}/generated-sources/slice"/>
                                 <mkdir dir="${project.build.directory}/generated-test-sources/slice"/>
                             </target>
                         </configuration>
@@ -82,7 +83,23 @@
                 <version>3.5.0</version>
                 <executions>
                     <execution>
-                        <id>generate-isolated-slice-smoke</id>
+                        <id>generate-provisional-production-contract</id>
+                        <phase>generate-sources</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <executable>${slice2java.executable}</executable>
+                            <workingDirectory>${project.basedir}</workingDirectory>
+                            <arguments>
+                                <argument>--output-dir</argument>
+                                <argument>${project.build.directory}/generated-sources/slice</argument>
+                                <argument>${project.basedir}/src/main/slice/proposal/R12FieldReportsV1.ice</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>generate-test-slice-smoke</id>
                         <phase>generate-test-sources</phase>
                         <goals>
                             <goal>exec</goal>
@@ -94,7 +111,6 @@
                                 <argument>--output-dir</argument>
                                 <argument>${project.build.directory}/generated-test-sources/slice</argument>
                                 <argument>${project.basedir}/src/test/slice/BootstrapSmoke.ice</argument>
-                                <argument>${project.basedir}/src/test/slice/proposal/R12FieldReportsV1.ice</argument>
                             </arguments>
                         </configuration>
                     </execution>
@@ -106,7 +122,19 @@
                 <version>3.6.1</version>
                 <executions>
                     <execution>
-                        <id>add-generated-slice-test-sources</id>
+                        <id>add-generated-production-slice-sources</id>
+                        <phase>generate-sources</phase>
+                        <goals>
+                            <goal>add-source</goal>
+                        </goals>
+                        <configuration>
+                            <sources>
+                                <source>${project.build.directory}/generated-sources/slice</source>
+                            </sources>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>add-generated-test-slice-sources</id>
                         <phase>generate-test-sources</phase>
                         <goals>
                             <goal>add-test-source</goal>

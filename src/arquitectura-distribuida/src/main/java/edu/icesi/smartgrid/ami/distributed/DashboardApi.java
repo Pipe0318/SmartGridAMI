@@ -11,17 +11,29 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Semaphore;
 
 /** Read-only demo boundary. The durable notification log is the source of SSE replay. */
-public final class DashboardApi {
+public final class DashboardApi implements AutoCloseable {
     private final Store store;
     private final Config config;
     private final Semaphore streams = new Semaphore(32);
+    private HttpServer server;
+    private java.util.concurrent.ExecutorService executor;
     public DashboardApi(Store store, Config config) { this.store = store; this.config = config; }
-    public void run() throws Exception {
-        var server = HttpServer.create(new InetSocketAddress(Config.env("AMI_HTTP_HOST", "127.0.0.1"), config.dashboardPort()), 64);
-        server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
+    public synchronized void run() throws Exception {
+        if (server != null) throw new IllegalStateException("API ya iniciada");
+        server = HttpServer.create(new InetSocketAddress(Config.env("AMI_HTTP_HOST", "127.0.0.1"), config.dashboardPort()), 64);
+        executor = Executors.newVirtualThreadPerTaskExecutor();
+        server.setExecutor(executor);
         server.createContext("/api/v1/", this::handle);
-        Runtime.getRuntime().addShutdownHook(new Thread(() -> server.stop(1)));
+        Runtime.getRuntime().addShutdownHook(new Thread(this::close));
         server.start(); System.out.println("API de notificaciones iniciada");
+    }
+    public synchronized int port() {
+        if (server == null) throw new IllegalStateException("API no iniciada");
+        return server.getAddress().getPort();
+    }
+    @Override public synchronized void close() {
+        if (server != null) { server.stop(1); server = null; }
+        if (executor != null) { executor.shutdownNow(); executor = null; }
     }
     private static void json(HttpExchange exchange, int status, Object value) throws IOException {
         byte[] bytes = Json.write(value).getBytes(StandardCharsets.UTF_8);
@@ -43,6 +55,8 @@ public final class DashboardApi {
             if (path.equals("/api/v1/health")) {
                 try (var db = store.open(); var statement = db.createStatement()) { statement.execute("SELECT 1 FROM p4_jobs LIMIT 1"); }
                 json(exchange, 200, Map.of("status", "READY"));
+            } else if (path.equals("/api/v1/snapshot")) {
+                json(exchange,200,store.snapshot());
             } else if (path.startsWith("/api/v1/messages/")) {
                 var result = store.message(path.substring("/api/v1/messages/".length()));
                 json(exchange, result.get("status").equals("NOT_FOUND") ? 404 : 200, result);

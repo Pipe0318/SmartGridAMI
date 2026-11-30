@@ -8,7 +8,21 @@ public final class Main {
         Store store = new Store(config);
         switch (args[0]) {
             case "migrate" -> store.migrate();
-            case "worker" -> new Worker(store, config, AnnualEngine.load()).run(Config.env("AMI_WORKER_QUEUE", "realtime"));
+            case "worker" -> {
+                String reference=Config.env("AMI_COORDINATOR_PROXY","");
+                if(reference.isBlank())new Worker(store,config,AnnualEngine.load()).run(Config.env("AMI_WORKER_QUEUE","realtime"));
+                else try(var remote=new RemoteWorkQueue(reference)){new Worker(remote,config,AnnualEngine.load()).run(Config.env("AMI_WORKER_QUEUE","realtime"));}
+            }
+            case "outbox" -> RabbitEvents.run(store,false);
+            case "events-consumer" -> RabbitEvents.run(store,true);
+            case "websocket" -> { var server=new DashboardWebSocket(store);server.start();Runtime.getRuntime().addShutdownHook(new Thread(server::close)); }
+            case "coordinator" -> {
+                try(var communicator=com.zeroc.Ice.Util.initialize()){
+                    var adapter=communicator.createObjectAdapterWithEndpoints("Coordinator",Config.env("AMI_COORDINATOR_ENDPOINTS","tcp -h 127.0.0.1 -p 10011"));
+                    adapter.add(new CoordinatorService(store),com.zeroc.Ice.Util.stringToIdentity("WorkCoordinator"));
+                    Runtime.getRuntime().addShutdownHook(new Thread(communicator::shutdown));adapter.activate();communicator.waitForShutdown();
+                }
+            }
             case "broker" -> {
                 var properties = com.zeroc.Ice.Util.createProperties();
                 properties.setProperty("Ice.MessageSizeMax", "128");

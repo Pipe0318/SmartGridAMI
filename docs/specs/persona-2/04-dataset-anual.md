@@ -59,7 +59,7 @@ El histórico docente es consultable por ambas implementaciones, con 12 meses es
 Preferir herramientas de carga Java coherentes con el repositorio y wrappers de ejecución bajo `scripts/datos/`; usar lectura streaming (por ejemplo, java.nio y un parser CSV compatible con el formato docente), cierre try-with-resources y escritura por lotes. JDBC solo si la persistencia acordada es relacional y el equipo lo autoriza; no imponer un motor ni enviar 50 GB de histórico por Ice. La carga histórica no requiere RPC si el diseño establece acceso directo autorizado al repositorio.
 
 ## Propiedad F6
-P2 prepara, valida y carga el histórico con scripts propios en destinos autorizados y esquema acordado. P3/P4 poseen persistencia operativa, migraciones, índices y acceso desde sus arquitecturas. No editar esos módulos o infraestructura ni ejecutar DDL destructivo; entregar mapeos y requisitos a responsables. La prueba de consulta de cada consumidor corresponde a su dueño.
+P2 inspecciona, valida, normaliza y prepara el histórico mediante componentes/sinks intercambiables, y entrega datos, manifest, cobertura, rechazos y requisitos a P3/P4. La persistencia definitiva, motores/esquemas físicos, migraciones, índices y consultas de cada arquitectura corresponden a su responsable. P2 no implementa ni configura bases de datos o JDBC; no edita esos módulos ni infraestructura.
 
 
 ## Dependencias de Dorfman F7

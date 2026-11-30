@@ -27,3 +27,26 @@ CREATE TABLE IF NOT EXISTS p4_annual_runs (
   run_id VARCHAR(256) PRIMARY KEY, fingerprint VARCHAR(64) NOT NULL,
   manifest JSONB NOT NULL, expected_partitions INTEGER NOT NULL CHECK(expected_partitions > 0)
 );
+CREATE TABLE IF NOT EXISTS p4_outbox (
+  event_id VARCHAR(256) PRIMARY KEY REFERENCES p4_jobs(id), payload JSONB NOT NULL,
+  published BOOLEAN NOT NULL DEFAULT FALSE, attempts INTEGER NOT NULL DEFAULT 0,
+  available_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(), published_at TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS p4_outbox_pending ON p4_outbox(available_at) WHERE NOT published;
+CREATE TABLE IF NOT EXISTS p4_inbox (
+  event_id VARCHAR(256) PRIMARY KEY, fingerprint VARCHAR(64) NOT NULL,
+  duplicates INTEGER NOT NULL DEFAULT 0, processed_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp()
+);
+CREATE TABLE IF NOT EXISTS p4_cod_state (
+  meter_id VARCHAR(256) PRIMARY KEY, measured_at VARCHAR(19) NOT NULL,
+  event_code VARCHAR(256) NOT NULL, message_id VARCHAR(256) NOT NULL
+);
+CREATE TABLE IF NOT EXISTS p4_telemetry (
+  measured_at TIMESTAMP NOT NULL, message_id VARCHAR(256) NOT NULL,
+  meter_id VARCHAR(256) NOT NULL, transformer_id VARCHAR(256) NOT NULL,
+  voltage_rms DOUBLE PRECISION NOT NULL, active_power DOUBLE PRECISION NOT NULL,
+  cumulative_kwh NUMERIC NOT NULL, event_code VARCHAR(256) NOT NULL,
+  PRIMARY KEY(measured_at,message_id)
+) PARTITION BY RANGE(measured_at);
+CREATE TABLE IF NOT EXISTS p4_telemetry_default PARTITION OF p4_telemetry DEFAULT;
+CREATE INDEX IF NOT EXISTS p4_telemetry_device_time ON p4_telemetry(meter_id,measured_at);

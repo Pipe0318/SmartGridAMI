@@ -1,0 +1,8 @@
+# Solo para validate-deployment.ps1: puertos aleatorios de loopback, proyecto efimero propio.
+services:
+  broker:
+    ports: !override ["127.0.0.1::10010"]
+  dashboard-api:
+    ports: !override ["127.0.0.1::8080"]
+  gateway:
+    ports: !override ["127.0.0.1::8443"]
