@@ -1,0 +1,256 @@
+{
+ "destino": "tcp -h gateway -p 10000",
+ "dispositivos": 720,
+ "corrida": "falla-broker-r3-distribuida",
+ "inicioEpochMs": 1796008990739,
+ "configuracion": {
+  "corrida": "falla-broker-r3-distribuida",
+  "segundos": 45,
+  "mensajes": 0,
+  "tasaPorSegundo": 1000,
+  "enVuelo": 4000,
+  "fraccionCriticos": 0.01,
+  "reintentos": 5,
+  "esperaReintentoMs": 200
+ },
+ "generados": 45001,
+ "persistidos": 45001,
+ "duplicados": 0,
+ "rechazados": 0,
+ "perdidos": 0,
+ "sinRespuesta": 0,
+ "reintentos": 0,
+ "criticosEnviados": 462,
+ "criticosConfirmados": 462,
+ "segundos": 45.014,
+ "segundosGenerando": 45.0,
+ "throughputConfirmado": 999.7,
+ "tasaExitoPct": 100.0,
+ "latencia": {
+  "muestras": 45001,
+  "mediaMs": 24.83,
+  "p50Ms": 16.2,
+  "p95Ms": 74.69,
+  "p99Ms": 134.83,
+  "maxMs": 249.11
+ },
+ "fraccionBajo10s": 1.0,
+ "errores": {},
+ "confirmadosPorSegundo": [
+  [
+   0,
+   864
+  ],
+  [
+   1,
+   1045
+  ],
+  [
+   2,
+   1076
+  ],
+  [
+   3,
+   990
+  ],
+  [
+   4,
+   992
+  ],
+  [
+   5,
+   913
+  ],
+  [
+   6,
+   1112
+  ],
+  [
+   7,
+   1002
+  ],
+  [
+   8,
+   972
+  ],
+  [
+   9,
+   1018
+  ],
+  [
+   10,
+   902
+  ],
+  [
+   11,
+   1109
+  ],
+  [
+   12,
+   969
+  ],
+  [
+   13,
+   969
+  ],
+  [
+   14,
+   1037
+  ],
+  [
+   15,
+   1011
+  ],
+  [
+   16,
+   1009
+  ],
+  [
+   17,
+   1004
+  ],
+  [
+   18,
+   997
+  ],
+  [
+   19,
+   984
+  ],
+  [
+   20,
+   1014
+  ],
+  [
+   21,
+   1003
+  ],
+  [
+   22,
+   1003
+  ],
+  [
+   23,
+   996
+  ],
+  [
+   24,
+   1005
+  ],
+  [
+   25,
+   983
+  ],
+  [
+   26,
+   1014
+  ],
+  [
+   27,
+   990
+  ],
+  [
+   28,
+   1007
+  ],
+  [
+   29,
+   999
+  ],
+  [
+   30,
+   973
+  ],
+  [
+   31,
+   978
+  ],
+  [
+   32,
+   1047
+  ],
+  [
+   33,
+   1007
+  ],
+  [
+   34,
+   998
+  ],
+  [
+   35,
+   981
+  ],
+  [
+   36,
+   996
+  ],
+  [
+   37,
+   1024
+  ],
+  [
+   38,
+   992
+  ],
+  [
+   39,
+   1009
+  ],
+  [
+   40,
+   975
+  ],
+  [
+   41,
+   1010
+  ],
+  [
+   42,
+   986
+  ],
+  [
+   43,
+   974
+  ],
+  [
+   44,
+   1047
+  ],
+  [
+   45,
+   15
+  ]
+ ],
+ "notificaciones": {
+  "outbox": 909,
+  "procesadasPorCod": 909,
+  "pendientesAlFinal": 0,
+  "segundosDrenaje": 6.8
+ },
+ "lecturasEnBase": 45001,
+ "confirmadosQueNoEstan": 0,
+ "recursos": {
+  "cpuMediaPct": 382.4,
+  "cpuPicoPct": 504.9,
+  "memoriaPicoMiB": 1227,
+  "cpuOtrosContenedoresPct": 69.4,
+  "muestras": 21
+ },
+ "incidentes": [
+  {
+   "accion": "kill",
+   "servicio": "rabbitmq",
+   "hora": "2026-11-29T22:23:24.130",
+   "epochMs": 1796009004130
+  },
+  {
+   "accion": "start",
+   "servicio": "rabbitmq",
+   "hora": "2026-11-29T22:23:41.991",
+   "epochMs": 1796009021991
+  }
+ ],
+ "fecha": "2026-11-29T22:24:07",
+ "registroGateway": []
+}

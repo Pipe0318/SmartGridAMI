@@ -1,0 +1,8 @@
+# los scripts que corren en Linux deben conservar fin de linea LF
+*.sh text eol=lf
+Caddyfile text eol=lf
+*.ice text eol=lf
+*.vpp binary
+*.pdf binary
+*.png binary
+*.jpg binary

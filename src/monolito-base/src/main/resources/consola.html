@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monolito base - consola</title>
+<style>
+  body{font:14px system-ui,sans-serif;margin:24px;background:#f6f7f9;color:#1d2733}
+  h1{font-size:18px} table{border-collapse:collapse;width:100%;background:#fff;margin-bottom:24px}
+  th,td{border:1px solid #d8dee6;padding:6px 8px;text-align:left} th{background:#eef2f6}
+  .alerta{background:#fdeaea}
+</style>
+</head>
+<body>
+<h1>Linea base monolitica &middot; estado por transformador</h1>
+<p id="aviso">Cargando...</p>
+<table><thead><tr><th>Transformador</th><th>Dispositivos</th><th>Con alerta</th><th>Ultima lectura</th></tr></thead><tbody id="estado"></tbody></table>
+<h1>Ultimos eventos</h1>
+<table><thead><tr><th>Activo</th><th>Transformador</th><th>Codigo</th><th>Categoria</th><th>Prioridad</th><th>Fecha</th></tr></thead><tbody id="eventos"></tbody></table>
+<script>
+  function pintar(id, filas, columnas, claseDe) {
+    const cuerpo = document.getElementById(id);
+    cuerpo.replaceChildren(...filas.map(f => {
+      const tr = document.createElement('tr');
+      if (claseDe) tr.className = claseDe(f);
+      for (const c of columnas) { const td = document.createElement('td'); td.textContent = f[c] ?? ''; tr.append(td); }
+      return tr;
+    }));
+  }
+  async function refrescar() {
+    try {
+      const estado = await (await fetch('/api/estado')).json();
+      const eventos = await (await fetch('/api/eventos')).json();
+      pintar('estado', estado, ['transformador_id','medidores','con_alerta','ultima'], f => f.con_alerta > 0 ? 'alerta' : '');
+      pintar('eventos', eventos, ['activo_id','transformador_id','codigo','categoria','prioridad','fecha_hora']);
+      document.getElementById('aviso').textContent = 'Actualizado ' + new Date().toLocaleTimeString();
+    } catch (e) { document.getElementById('aviso').textContent = 'Sin conexion con el monolito'; }
+    setTimeout(refrescar, 2000);
+  }
+  refrescar();
+</script>
+</body>
+</html>

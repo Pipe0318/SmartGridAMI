@@ -1,0 +1,177 @@
+{
+ "destino": "tcp -h monolito -p 10100",
+ "dispositivos": 720,
+ "corrida": "falla-ingesta-r2-monolito",
+ "inicioEpochMs": 1796008170385,
+ "configuracion": {
+  "corrida": "falla-ingesta-r2-monolito",
+  "segundos": 45,
+  "mensajes": 0,
+  "tasaPorSegundo": 1000,
+  "enVuelo": 4000,
+  "fraccionCriticos": 0.01,
+  "reintentos": 5,
+  "esperaReintentoMs": 200
+ },
+ "generados": 20118,
+ "persistidos": 16295,
+ "duplicados": 3823,
+ "rechazados": 0,
+ "perdidos": 0,
+ "sinRespuesta": 0,
+ "reintentos": 11818,
+ "criticosEnviados": 205,
+ "criticosConfirmados": 205,
+ "segundos": 49.31,
+ "segundosGenerando": 45.013,
+ "throughputConfirmado": 408.0,
+ "tasaExitoPct": 100.0,
+ "latencia": {
+  "muestras": 20118,
+  "mediaMs": 8636.21,
+  "p50Ms": 4733.31,
+  "p95Ms": 29083.76,
+  "p99Ms": 29707.81,
+  "maxMs": 29980.82
+ },
+ "fraccionBajo10s": 0.8011730788348742,
+ "errores": {
+  "ConnectionLostException": 4000,
+  "ConnectionRefusedException": 4000,
+  "InvocationTimeoutException": 3818
+ },
+ "confirmadosPorSegundo": [
+  [
+   0,
+   526
+  ],
+  [
+   1,
+   387
+  ],
+  [
+   2,
+   634
+  ],
+  [
+   3,
+   332
+  ],
+  [
+   4,
+   411
+  ],
+  [
+   5,
+   504
+  ],
+  [
+   6,
+   670
+  ],
+  [
+   7,
+   691
+  ],
+  [
+   8,
+   597
+  ],
+  [
+   9,
+   299
+  ],
+  [
+   10,
+   788
+  ],
+  [
+   11,
+   1355
+  ],
+  [
+   12,
+   883
+  ],
+  [
+   13,
+   807
+  ],
+  [
+   33,
+   54
+  ],
+  [
+   34,
+   128
+  ],
+  [
+   39,
+   189
+  ],
+  [
+   40,
+   2257
+  ],
+  [
+   41,
+   2079
+  ],
+  [
+   42,
+   1115
+  ],
+  [
+   43,
+   670
+  ],
+  [
+   44,
+   741
+  ],
+  [
+   45,
+   745
+  ],
+  [
+   46,
+   977
+  ],
+  [
+   47,
+   735
+  ],
+  [
+   48,
+   1154
+  ],
+  [
+   49,
+   390
+  ]
+ ],
+ "lecturasEnBase": 20118,
+ "confirmadosQueNoEstan": 0,
+ "recursos": {
+  "cpuMediaPct": 209.0,
+  "cpuPicoPct": 465.4,
+  "memoriaPicoMiB": 255,
+  "cpuOtrosContenedoresPct": 65.4,
+  "muestras": 23
+ },
+ "incidentes": [
+  {
+   "accion": "kill",
+   "servicio": "monolito",
+   "hora": "2026-11-29T22:09:43.530",
+   "epochMs": 1796008183530
+  },
+  {
+   "accion": "start",
+   "servicio": "monolito",
+   "hora": "2026-11-29T22:10:00.734",
+   "epochMs": 1796008200734
+  }
+ ],
+ "fecha": "2026-11-29T22:10:23"
+}

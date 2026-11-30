@@ -1,0 +1,240 @@
+{
+ "destino": "tcp -h monolito -p 10100",
+ "dispositivos": 720,
+ "corrida": "notif-1000-r1-monolito",
+ "inicioEpochMs": 1796007006868,
+ "configuracion": {
+  "corrida": "notif-1000-r1-monolito",
+  "segundos": 30,
+  "mensajes": 0,
+  "tasaPorSegundo": 1000,
+  "enVuelo": 4000,
+  "fraccionCriticos": 0.01,
+  "reintentos": 5,
+  "esperaReintentoMs": 200
+ },
+ "generados": 13425,
+ "persistidos": 13425,
+ "duplicados": 0,
+ "rechazados": 0,
+ "perdidos": 0,
+ "sinRespuesta": 0,
+ "reintentos": 0,
+ "criticosEnviados": 146,
+ "criticosConfirmados": 146,
+ "segundos": 42.249,
+ "segundosGenerando": 30.002,
+ "throughputConfirmado": 317.8,
+ "tasaExitoPct": 100.0,
+ "latencia": {
+  "muestras": 13425,
+  "mediaMs": 9859.86,
+  "p50Ms": 12666.17,
+  "p95Ms": 15635.26,
+  "p99Ms": 15735.7,
+  "maxMs": 15831.88
+ },
+ "fraccionBajo10s": 0.4079702048417132,
+ "errores": {},
+ "confirmadosPorSegundo": [
+  [
+   0,
+   684
+  ],
+  [
+   1,
+   483
+  ],
+  [
+   2,
+   446
+  ],
+  [
+   3,
+   655
+  ],
+  [
+   4,
+   474
+  ],
+  [
+   5,
+   246
+  ],
+  [
+   6,
+   386
+  ],
+  [
+   7,
+   384
+  ],
+  [
+   8,
+   248
+  ],
+  [
+   9,
+   233
+  ],
+  [
+   10,
+   474
+  ],
+  [
+   11,
+   93
+  ],
+  [
+   12,
+   112
+  ],
+  [
+   13,
+   243
+  ],
+  [
+   14,
+   234
+  ],
+  [
+   15,
+   194
+  ],
+  [
+   16,
+   269
+  ],
+  [
+   17,
+   258
+  ],
+  [
+   18,
+   364
+  ],
+  [
+   19,
+   251
+  ],
+  [
+   20,
+   232
+  ],
+  [
+   21,
+   256
+  ],
+  [
+   22,
+   381
+  ],
+  [
+   23,
+   252
+  ],
+  [
+   24,
+   345
+  ],
+  [
+   25,
+   253
+  ],
+  [
+   26,
+   373
+  ],
+  [
+   27,
+   224
+  ],
+  [
+   28,
+   168
+  ],
+  [
+   29,
+   209
+  ],
+  [
+   30,
+   208
+  ],
+  [
+   31,
+   178
+  ],
+  [
+   32,
+   250
+  ],
+  [
+   33,
+   249
+  ],
+  [
+   34,
+   287
+  ],
+  [
+   35,
+   229
+  ],
+  [
+   36,
+   327
+  ],
+  [
+   37,
+   297
+  ],
+  [
+   38,
+   287
+  ],
+  [
+   39,
+   558
+  ],
+  [
+   40,
+   576
+  ],
+  [
+   41,
+   388
+  ],
+  [
+   42,
+   167
+  ]
+ ],
+ "operadores": {
+  "operadores": 30,
+  "modo": "sondeo cada 2000 ms",
+  "notificacionesRecibidas": 4380,
+  "alarmasDistintasVistas": 146,
+  "alarmasEnviadas": 146,
+  "latencia": {
+   "muestras": 4380,
+   "mediaMs": 11628.99,
+   "p50Ms": 14891.15,
+   "p95Ms": 17148.7,
+   "p99Ms": 17401.18,
+   "maxMs": 17778.63
+  },
+  "fraccionBajo2s": 0.06986301369863014
+ },
+ "lecturasEnBase": 13425,
+ "confirmadosQueNoEstan": 0,
+ "recursos": {
+  "cpuMediaPct": 115.4,
+  "cpuPicoPct": 314.4,
+  "memoriaPicoMiB": 298,
+  "cpuOtrosContenedoresPct": 80.1,
+  "muestras": 17
+ },
+ "incidentes": [],
+ "fecha": "2026-11-29T21:51:01"
+}

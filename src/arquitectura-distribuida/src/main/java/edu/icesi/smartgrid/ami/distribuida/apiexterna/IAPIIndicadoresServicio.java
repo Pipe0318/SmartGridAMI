@@ -1,0 +1,9 @@
+package edu.icesi.smartgrid.ami.distribuida.apiexterna;
+
+import edu.icesi.smartgrid.ami.comun.ServidorHttp.Peticion;
+import edu.icesi.smartgrid.ami.comun.ServidorHttp.Respuesta;
+
+/** Provista por C12: GET /api/externa/v1/indicadores. */
+public interface IAPIIndicadoresServicio {
+    Respuesta indicadoresServicio(Peticion peticion) throws Exception;
+}

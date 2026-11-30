@@ -1,0 +1,197 @@
+{
+ "destino": "tcp -h gateway -p 10000",
+ "dispositivos": 720,
+ "corrida": "notif-1000-r1-distribuida",
+ "inicioEpochMs": 1796007561932,
+ "configuracion": {
+  "corrida": "notif-1000-r1-distribuida",
+  "segundos": 30,
+  "mensajes": 0,
+  "tasaPorSegundo": 1000,
+  "enVuelo": 4000,
+  "fraccionCriticos": 0.01,
+  "reintentos": 5,
+  "esperaReintentoMs": 200
+ },
+ "generados": 30002,
+ "persistidos": 30002,
+ "duplicados": 0,
+ "rechazados": 0,
+ "perdidos": 0,
+ "sinRespuesta": 0,
+ "reintentos": 0,
+ "criticosEnviados": 323,
+ "criticosConfirmados": 323,
+ "segundos": 30.036,
+ "segundosGenerando": 30.003,
+ "throughputConfirmado": 998.9,
+ "tasaExitoPct": 100.0,
+ "latencia": {
+  "muestras": 30002,
+  "mediaMs": 76.97,
+  "p50Ms": 42.95,
+  "p95Ms": 280.44,
+  "p99Ms": 377.51,
+  "maxMs": 569.31
+ },
+ "fraccionBajo10s": 1.0,
+ "errores": {},
+ "confirmadosPorSegundo": [
+  [
+   0,
+   932
+  ],
+  [
+   1,
+   686
+  ],
+  [
+   2,
+   1345
+  ],
+  [
+   3,
+   1008
+  ],
+  [
+   4,
+   1023
+  ],
+  [
+   5,
+   976
+  ],
+  [
+   6,
+   978
+  ],
+  [
+   7,
+   1001
+  ],
+  [
+   8,
+   1007
+  ],
+  [
+   9,
+   1010
+  ],
+  [
+   10,
+   1011
+  ],
+  [
+   11,
+   977
+  ],
+  [
+   12,
+   950
+  ],
+  [
+   13,
+   1071
+  ],
+  [
+   14,
+   1011
+  ],
+  [
+   15,
+   895
+  ],
+  [
+   16,
+   970
+  ],
+  [
+   17,
+   1030
+  ],
+  [
+   18,
+   825
+  ],
+  [
+   19,
+   1210
+  ],
+  [
+   20,
+   829
+  ],
+  [
+   21,
+   1189
+  ],
+  [
+   22,
+   1038
+  ],
+  [
+   23,
+   1001
+  ],
+  [
+   24,
+   1006
+  ],
+  [
+   25,
+   991
+  ],
+  [
+   26,
+   1013
+  ],
+  [
+   27,
+   992
+  ],
+  [
+   28,
+   923
+  ],
+  [
+   29,
+   1045
+  ],
+  [
+   30,
+   59
+  ]
+ ],
+ "operadores": {
+  "operadores": 30,
+  "notificacionesRecibidas": 4754,
+  "alarmasDistintasVistas": 323,
+  "alarmasEnviadas": 323,
+  "latencia": {
+   "muestras": 2421,
+   "mediaMs": 160.91,
+   "p50Ms": 112.03,
+   "p95Ms": 450.19,
+   "p99Ms": 688.87,
+   "maxMs": 811.76
+  },
+  "fraccionBajo2s": 1.0
+ },
+ "notificaciones": {
+  "outbox": 634,
+  "procesadasPorCod": 634,
+  "pendientesAlFinal": 0,
+  "segundosDrenaje": 2.9
+ },
+ "lecturasEnBase": 30002,
+ "confirmadosQueNoEstan": 0,
+ "recursos": {
+  "cpuMediaPct": 324.5,
+  "cpuPicoPct": 480.5,
+  "memoriaPicoMiB": 1212,
+  "cpuOtrosContenedoresPct": 70.7,
+  "muestras": 18
+ },
+ "incidentes": [],
+ "fecha": "2026-11-29T22:00:01"
+}

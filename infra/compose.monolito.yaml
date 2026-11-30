@@ -1,0 +1,57 @@
+# Linea base: un solo proceso de aplicacion y una base. Misma imagen y mismo motor de base de datos.
+name: smartgrid-mono
+
+services:
+  postgres:
+    image: postgres:16
+    command: [postgres, -c, max_connections=200, -c, shared_buffers=256MB]
+    environment:
+      POSTGRES_DB: ami
+      POSTGRES_USER: ami
+      POSTGRES_PASSWORD: ${AMI_DB_PASSWORD:?falta en infra/.env}
+    volumes:
+      - datos-monolito:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U ami -d ami -h 127.0.0.1]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+    restart: unless-stopped
+
+  monolito:
+    image: smartgrid-ami:1.0
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile
+    command: [monolito.jar, servidor]
+    init: true
+    environment:
+      AMI_DB_URL: jdbc:postgresql://postgres:5432/ami
+      AMI_DB_USER: ami
+      AMI_DB_PASSWORD: ${AMI_DB_PASSWORD:?falta en infra/.env}
+      AMI_DATOS: /datos
+      AMI_MONOLITO_ENDPOINTS: tcp -h 0.0.0.0 -p 10100
+      JAVA_TOOL_OPTIONS: -Xmx1g
+      AMI_MONOLITO_HILOS: ${AMI_MONOLITO_HILOS:-8}
+      AMI_HTTP_HOST: 0.0.0.0
+      AMI_HTTP_PORT: 8100
+      TZ: America/Bogota
+    volumes:
+      - ${AMI_DATOS_HOST:-../datos}:/datos:ro
+    ports: ["127.0.0.1:10100:10100", "127.0.0.1:8100:8100"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  simulador:
+    image: smartgrid-ami:1.0
+    profiles: [carga]
+    entrypoint: [java, -Xmx768m, -jar, simulador.jar]
+    environment:
+      TZ: America/Bogota
+    volumes:
+      - ${AMI_DATOS_HOST:-../datos}:/datos:ro
+
+volumes:
+  datos-monolito:
