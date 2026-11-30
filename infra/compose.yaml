@@ -1,138 +1,243 @@
-name: smartgrid-p4
+# Arquitectura distribuida. Cada servicio es un nodo (o entorno de ejecucion) del diagrama de despliegue.
+name: smartgrid-ami
+
 x-app: &app
-  image: smartgrid-p4:local
+  image: smartgrid-ami:1.0
   build:
     context: ..
-    dockerfile: infra/Dockerfile.distributed
-  environment: &environment
-    AMI_JDBC_URL: jdbc:postgresql://postgres:5432/ami
-    AMI_DB_USER: ami
-    AMI_DB_PASSWORD: ${AMI_DB_PASSWORD:?Definir AMI_DB_PASSWORD en infra/.env}
-    AMI_QUEUE_CAPACITY: ${AMI_QUEUE_CAPACITY:-100000}
-    AMI_LEASE_SECONDS: ${AMI_LEASE_SECONDS:-10}
-    AMI_MAX_ATTEMPTS: ${AMI_MAX_ATTEMPTS:-5}
-    AMI_AMQP_URI: amqp://ami:${AMI_MQ_PASSWORD:?Definir AMI_MQ_PASSWORD}@rabbitmq:5672/smartgrid
-    AMI_COORDINATOR_PROXY: WorkCoordinator:tcp -h coordinator -p 10011
-  init: true
-  mem_limit: 512m
-  cpus: 1
+    dockerfile: infra/Dockerfile
   restart: unless-stopped
+  init: true
+
+x-env: &env
+  AMI_DB_URL: jdbc:postgresql://postgres:5432/ami
+  AMI_DB_USER: ami
+  AMI_DB_PASSWORD: ${AMI_DB_PASSWORD:?falta en infra/.env}
+  AMI_AMQP_URI: amqp://ami:${AMI_MQ_PASSWORD:?falta en infra/.env}@rabbitmq:5672/smartgrid
+  AMI_SECRETO: ${AMI_SECRETO:?falta en infra/.env}
+  AMI_HTTP_HOST: 0.0.0.0
+  AMI_C4: tcp -h almacenamiento -p 10020
+  AMI_DATOS: /datos
+  JAVA_TOOL_OPTIONS: -Xmx384m
+  TZ: America/Bogota
+
 services:
+  # ---------------- N6 cluster de almacenamiento
   postgres:
     image: postgres:16
+    command: [postgres, -c, wal_level=replica, -c, max_wal_senders=5, -c, max_connections=200, -c, shared_buffers=256MB]
     environment:
       POSTGRES_DB: ami
       POSTGRES_USER: ami
-      POSTGRES_PASSWORD: ${AMI_DB_PASSWORD:?Definir AMI_DB_PASSWORD en infra/.env}
+      POSTGRES_PASSWORD: ${AMI_DB_PASSWORD:?falta en infra/.env}
+      AMI_REPLICA_PASSWORD: ${AMI_REPLICA_PASSWORD:?falta en infra/.env}
     volumes:
-      - p4-data:/var/lib/postgresql/data
+      - datos-primario:/var/lib/postgresql/data
+      - ./postgres/01-replicacion.sh:/docker-entrypoint-initdb.d/01-replicacion.sh:ro
     healthcheck:
-      test: [CMD-SHELL, pg_isready -U ami -d ami]
-      interval: 5s
+      test: [CMD-SHELL, pg_isready -U ami -d ami -h 127.0.0.1]
+      interval: 3s
       timeout: 3s
-      retries: 20
-    mem_limit: 512m
-    cpus: 1
+      retries: 40
     restart: unless-stopped
-  migrate:
-    <<: *app
-    command: [migrate]
-    restart: "no"
+
+  postgres-replica:
+    image: postgres:16
+    user: postgres
+    entrypoint: [bash, /replica.sh]
+    environment:
+      PGDATA: /var/lib/postgresql/data
+      AMI_REPLICA_PASSWORD: ${AMI_REPLICA_PASSWORD:?falta en infra/.env}
+    volumes:
+      - datos-replica:/var/lib/postgresql/data
+      - ./postgres/replica.sh:/replica.sh:ro
     depends_on:
       postgres:
         condition: service_healthy
-  broker:
+    restart: unless-stopped
+
+  inicializar:
     <<: *app
-    command: [broker]
+    command: [distribuida.jar, inicializar]
+    restart: "no"
     environment:
-      <<: *environment
-      AMI_ICE_ENDPOINTS: tcp -h 0.0.0.0 -p 10010
-    ports: ["127.0.0.1:10010:10010"]
+      <<: *env
+      AMI_CLAVE_DEMO: ${AMI_CLAVE_DEMO:?falta en infra/.env}
+      AMI_RESULTADOS: /historico-calculado
+    volumes:
+      - ${AMI_DATOS_HOST:-../datos}:/datos:ro
+      - ${AMI_HISTORICO_CALCULADO:-../docs/resultados/anual}:/historico-calculado:ro
     depends_on:
-      migrate:
-        condition: service_completed_successfully
-  worker:
+      postgres:
+        condition: service_healthy
+
+  almacenamiento:
     <<: *app
-    command: [worker]
+    command: [distribuida.jar, almacenamiento]
     environment:
-      <<: *environment
-      AMI_WORKER_QUEUE: realtime
+      <<: *env
+      AMI_ALMACENAMIENTO_ENDPOINTS: tcp -h 0.0.0.0 -p 10020
+      AMI_HISTORICO: /datos/${AMI_ARCHIVO_HISTORICO:-telemetria_ami_piloto.csv}
+      AMI_HTTP_PORT: 8092
+    volumes:
+      - ${AMI_DATOS_HOST:-../datos}:/datos:ro
+    ports: ["127.0.0.1:18092:8092"]
     depends_on:
-      migrate:
+      inicializar:
         condition: service_completed_successfully
-  coordinator:
-    <<: *app
-    command: [coordinator]
-    environment:
-      <<: *environment
-      AMI_COORDINATOR_ENDPOINTS: tcp -h 0.0.0.0 -p 10011
-    depends_on:
-      migrate:
-        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+
+  # ---------------- N12 servidor de mensajeria
   rabbitmq:
     image: rabbitmq:4-management
+    hostname: rabbitmq
     environment:
       RABBITMQ_DEFAULT_USER: ami
-      RABBITMQ_DEFAULT_PASS: ${AMI_MQ_PASSWORD:?Definir AMI_MQ_PASSWORD}
+      RABBITMQ_DEFAULT_PASS: ${AMI_MQ_PASSWORD:?falta en infra/.env}
       RABBITMQ_DEFAULT_VHOST: smartgrid
-      RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS: +S 2:2
-    volumes: ["p4-messages:/var/lib/rabbitmq"]
+    volumes:
+      - datos-mensajes:/var/lib/rabbitmq
+    ports: ["127.0.0.1:15672:15672"]
     healthcheck:
-      test: [CMD, rabbitmq-diagnostics, -q, check_running]
+      test: [CMD, rabbitmq-diagnostics, -q, check_port_connectivity]
       interval: 5s
-      timeout: 5s
+      timeout: 15s
       retries: 30
-    mem_limit: 512m
-    cpus: 1
+      start_period: 40s
     restart: unless-stopped
-  outbox:
+
+  # ---------------- N5 cluster de ingesta (dos replicas equivalentes)
+  worker-ami-1: &worker
     <<: *app
-    command: [outbox]
+    command: [distribuida.jar, worker-ami]
+    environment: &worker-env
+      <<: *env
+      AMI_NOMBRE: worker-ami-1
+      AMI_WORKER_ENDPOINTS: tcp -h 0.0.0.0 -p 10001
+      AMI_HTTP_PORT: 8091
+      AMI_WORKER_HILOS: ${AMI_WORKER_HILOS:-4}
+      AMI_COLA_CAPACIDAD: ${AMI_COLA_CAPACIDAD:-5000}
+      # catalogo propio de eventos (ruta dentro del contenedor, por ejemplo /datos/catalogo.properties)
+      AMI_CATALOGO_EVENTOS: ${AMI_CATALOGO_EVENTOS:-}
+    volumes:
+      - ${AMI_DATOS_HOST:-../datos}:/datos:ro
     depends_on:
-      migrate:
+      inicializar:
         condition: service_completed_successfully
-      rabbitmq:
-        condition: service_healthy
-  events-consumer:
-    <<: *app
-    command: [events-consumer]
-    depends_on:
-      migrate:
-        condition: service_completed_successfully
-      rabbitmq:
-        condition: service_healthy
-  websocket:
-    <<: *app
-    command: [websocket]
+
+  worker-ami-2:
+    <<: *worker
     environment:
-      <<: *environment
-      AMI_WS_HOST: 0.0.0.0
-      AMI_DASHBOARD_ORIGIN: ${AMI_DASHBOARD_ORIGIN:-http://127.0.0.1:5173}
-    depends_on:
-      migrate:
-        condition: service_completed_successfully
+      <<: *worker-env
+      AMI_NOMBRE: worker-ami-2
+
+  # ---------------- N4 gateway de comunicacion AMI
   gateway:
+    <<: *app
+    command: [distribuida.jar, gateway]
+    environment:
+      <<: *env
+      AMI_GATEWAY_ENDPOINTS: tcp -h 0.0.0.0 -p 10000
+      AMI_WORKERS: tcp -h worker-ami-1 -p 10001;tcp -h worker-ami-2 -p 10001
+      AMI_HTTP_PORT: 8093
+    ports: ["127.0.0.1:10000:10000", "127.0.0.1:18093:8093"]
+    depends_on: [worker-ami-1, worker-ami-2]
+
+  # ---------------- N7 servidor de aplicaciones COD
+  cod:
+    <<: *app
+    command: [distribuida.jar, cod]
+    environment:
+      <<: *env
+      AMI_C3: tcp -h worker-ami-1 -p 10001:tcp -h worker-ami-2 -p 10001
+      AMI_HTTP_PORT: 8080
+      AMI_WS_PORT: 8081
+    ports: ["127.0.0.1:18080:8080", "127.0.0.1:18081:8081"]
+    depends_on:
+      inicializar:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+
+  # ---------------- N8 cluster analitico
+  analitica:
+    <<: *app
+    command: [distribuida.jar, analitica]
+    environment:
+      <<: *env
+      AMI_ANALITICA_ENDPOINTS: tcp -h 0.0.0.0 -p 10030
+      AMI_PROXY_HISTORICO: IConsultaHistorica:tcp -h almacenamiento -p 10020
+      AMI_URL_COD: https://caddy-interno:8443
+      AMI_CA: /ca/root.crt
+      AMI_RESULTADOS: /resultados/anual
+      # mientras no se recalcule, C9 muestra el anio completo que ya se calculo en el servidor
+      AMI_RESULTADOS_INICIALES: /historico-calculado
+      AMI_PARTICION_MB: ${AMI_PARTICION_MB:-16}
+    volumes:
+      - ${AMI_DATOS_HOST:-../datos}:/datos:ro
+      - ${AMI_HISTORICO_CALCULADO:-../docs/resultados/anual}:/historico-calculado:ro
+      - datos-resultados:/resultados
+      - datos-ca:/ca:ro
+    depends_on:
+      inicializar:
+        condition: service_completed_successfully
+
+  worker-analitico:
+    <<: *app
+    command: [distribuida.jar, worker-analitico]
+    environment:
+      <<: *env
+      AMI_PROXY_COORDINADOR: CoordinadorAnalitico:tcp -h analitica -p 10030
+      AMI_PROXY_HISTORICO: IConsultaHistorica:tcp -h almacenamiento -p 10020
+    deploy:
+      replicas: ${AMI_WORKERS_ANALITICOS:-2}
+    depends_on: [analitica, almacenamiento]
+
+  # ---------------- N9 servidor de APIs externas
+  api-externa:
+    <<: *app
+    command: [distribuida.jar, api-externa]
+    environment:
+      <<: *env
+      AMI_URL_COD: https://caddy-interno:8443
+      AMI_CA: /ca/root.crt
+      AMI_HTTP_PORT: 8095
+    volumes:
+      - datos-ca:/ca:ro
+    depends_on: [cod, almacenamiento]
+
+  # ---------------- HTTPS / WSS para los clientes
+  https:
     image: caddy:2
+    command: [sh, /arranque.sh]
     ports: ["127.0.0.1:8443:8443"]
+    networks:
+      default:
+        aliases: [caddy-interno]      # HTTPS/REST entre servidores
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - p4-tls:/data
-    depends_on: [dashboard-api, websocket]
-    mem_limit: 128m
-    cpus: 0.5
+      - ./caddy-arranque.sh:/arranque.sh:ro
+      - datos-tls:/data
+      - datos-ca:/ca                  # solo el certificado publico de la CA interna
+    depends_on: [cod, worker-ami-1, worker-ami-2, analitica, api-externa]
     restart: unless-stopped
-  dashboard-api:
-    <<: *app
-    command: [dashboard]
+
+  # simulador dentro de la misma red (se usa en las pruebas de carga)
+  simulador:
+    image: smartgrid-ami:1.0
+    profiles: [carga]
+    entrypoint: [java, -Xmx768m, -jar, simulador.jar]
     environment:
-      <<: *environment
-      AMI_HTTP_HOST: 0.0.0.0
-      AMI_DASHBOARD_ORIGIN: ${AMI_DASHBOARD_ORIGIN:-http://127.0.0.1:5173}
-    ports: ["127.0.0.1:8080:8080"]
-    depends_on:
-      migrate:
-        condition: service_completed_successfully
+      AMI_CLAVE_DEMO: ${AMI_CLAVE_DEMO:?falta en infra/.env}
+      TZ: America/Bogota
+    volumes:
+      - ${AMI_DATOS_HOST:-../datos}:/datos:ro
+
 volumes:
-  p4-data:
-  p4-messages:
-  p4-tls:
+  datos-primario:
+  datos-replica:
+  datos-mensajes:
+  datos-resultados:
+  datos-tls:
+  datos-ca:

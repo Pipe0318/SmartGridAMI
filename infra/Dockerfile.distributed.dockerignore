@@ -1,8 +1,0 @@
-# Solo se envian a Docker los artefactos de la aplicacion. Excluye .git, .env e historicos.
-**
-!src/
-!src/arquitectura-distribuida/
-!src/arquitectura-distribuida/target/
-!src/arquitectura-distribuida/target/arquitectura-distribuida-0.1.0-SNAPSHOT.jar
-!src/arquitectura-distribuida/target/lib/
-!src/arquitectura-distribuida/target/lib/*.jar

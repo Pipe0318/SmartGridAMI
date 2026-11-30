@@ -1,9 +1,33 @@
-https://localhost:8443, https://127.0.0.1:8443 {
-    tls internal
-    handle /ws* {
-        reverse_proxy websocket:8081
-    }
-    handle /api/* {
-        reverse_proxy dashboard-api:8080
-    }
+# Entrada HTTPS/WSS de los clientes (estacion COD, terminal de cuadrilla y clientes de la API).
+https://localhost:8443, https://127.0.0.1:8443, https://caddy-interno:8443 {
+	tls internal
+
+	redir /campo /campo/
+
+	@campo path /campo/* /api/campo/*
+	handle @campo {
+		# la terminal de cuadrilla habla con el cluster de ingesta (C1), en cualquiera de las replicas
+		reverse_proxy worker-ami-1:8091 worker-ami-2:8091 {
+			lb_policy round_robin
+			lb_try_duration 3s
+			health_uri /salud
+			health_interval 2s
+		}
+	}
+
+	handle /ws {
+		reverse_proxy cod:8081
+	}
+
+	handle /api/analitica/* {
+		reverse_proxy analitica:8090
+	}
+
+	handle /api/externa/* {
+		reverse_proxy api-externa:8095
+	}
+
+	handle {
+		reverse_proxy cod:8080
+	}
 }
